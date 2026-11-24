@@ -99,6 +99,8 @@ export interface Settings {
   engine: 'claude' | 'vibe';
   /** le modèle de Vibe pour le chef et l'équipe : '' = le modèle par défaut de Vibe */
   vibeModel: string;
+  /** vrai quand l'utilisateur a coché « Retenir mon choix » : Max ne demande plus le moteur */
+  engineRemembered: boolean;
 }
 
 export interface Quota { fiveHour: number; resetsAt: number | null }

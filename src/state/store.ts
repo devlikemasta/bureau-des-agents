@@ -131,7 +131,7 @@ export const useOffice = create<S>((set, get) => ({
   claude: null,
   vibe: null,
   dir: '',
-  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '' },
+  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '', engineRemembered: false },
   quota: null,
   missions: [],
   mission: null,

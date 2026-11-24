@@ -624,3 +624,12 @@ select.versions { background: var(--surface2); color: var(--ink); border: 1px so
 .exit-filming button { border: 1px solid var(--line2); background: rgba(14, 14, 18, 0.92); backdrop-filter: blur(10px); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 .exit-filming .quit { border-color: rgba(255, 138, 61, 0.5); color: var(--orange2); }
 @media (max-width: 760px) { .kv div { grid-template-columns: 1fr; } .who-row { grid-template-columns: auto auto 1fr; } .who-state { display: none; } }
+
+/* Max demande le moteur (Claude Code ou Mistral Vibe) */
+.engine-choice { display: grid; gap: 8px; padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+.engine-choice-say { font-size: 14px; }
+.engine-choice-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.engine-choice-remember { font-size: 13px; display: flex; gap: 6px; align-items: center; opacity: 0.85; }
+.engine-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #fff; margin-right: 4px; }
+.engine-badge.claude { background: #c96442; }
+.engine-badge.vibe { background: #f0a030; color: #1a1a1a; }

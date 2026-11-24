@@ -137,8 +137,42 @@ export function AskBar() {
   );
 }
 
+/** Max demande le moteur quand les deux sont installés et que tu n'as pas coché « Retenir mon choix ». */
+function EngineChoice({ prompt, onDone }: { prompt: string; onDone: () => void }) {
+  const send = useOffice((s) => s.send);
+  const [remember, setRemember] = useState(false);
+  const choose = (engine: 'claude' | 'vibe') => {
+    sfx('click');
+    send({ t: 'settings', settings: { engine, engineRemembered: remember } });
+    send({ t: 'start', prompt });
+    onDone();
+  };
+  return (
+    <div className="engine-choice" role="group" aria-label="Choix du moteur">
+      <div className="engine-choice-say">🎩 <b>Max</b> : avec quel moteur on lance la mission ?</div>
+      <div className="engine-choice-buttons">
+        <button className="btn primary" onClick={() => choose('claude')}>
+          <span className="engine-badge claude" aria-hidden="true">C</span> Claude Code
+        </button>
+        <button className="btn primary" onClick={() => choose('vibe')}>
+          <span className="engine-badge vibe" aria-hidden="true">V</span> Mistral Vibe
+        </button>
+        <button className="btn ghost" onClick={onDone}>Annuler</button>
+      </div>
+      <label className="engine-choice-remember">
+        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        Retenir mon choix (tu pourras le changer dans les réglages)
+      </label>
+    </div>
+  );
+}
+
 function Composer() {
   const mission = useOffice((s) => s.mission);
+  const claude = useOffice((s) => s.claude);
+  const vibe = useOffice((s) => s.vibe);
+  const engineRemembered = useOffice((s) => s.settings.engineRemembered);
+  const [pending, setPending] = useState<string | null>(null);
   const busy = useOffice((s) => s.busySince !== null);
   const replaying = useOffice((s) => s.replaying);
   const send = useOffice((s) => s.send);
@@ -170,6 +204,12 @@ function Composer() {
     if (!t || replaying) return;
     if (dict.listening) dict.stop();
     sfx('send');
+    if (mode === 'new' && claude?.found && vibe?.found && !engineRemembered) {
+      // les deux moteurs sont là : Max demande lequel utiliser avant de partir
+      setPending(t);
+      setText('');
+      return;
+    }
     if (mode === 'new') send({ t: 'start', prompt: t });
     else send({ t: 'say', text: t });
     setText('');
@@ -177,6 +217,7 @@ function Composer() {
 
   return (
     <div className="composer">
+      {pending !== null && <EngineChoice prompt={pending} onDone={() => setPending(null)} />}
       <div className={`composer-row ${dict.listening ? 'listening' : ''}`}>
         <textarea
           ref={area}

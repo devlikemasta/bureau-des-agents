@@ -44,7 +44,7 @@ Le dossier caché « .bureau » garde l'état du bureau et l'enregistrement de c
 Tu peux le supprimer pour tout recommencer.
 `;
 
-const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '' };
+const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '', engineRemembered: false };
 const CHEF_MODELS = ['', 'sonnet', 'opus', 'haiku', 'fable'];
 const TEAM_MODELS = ['sonnet', 'haiku', 'opus', 'fable', 'inherit'];
 const IDLE_STOP_MS = 15 * 60 * 1000;
@@ -180,6 +180,7 @@ export class Bureau {
       permission: p.permission === 'ask' || p.permission === 'auto' ? p.permission : cur.permission,
       engine: p.engine === 'vibe' || p.engine === 'claude' ? p.engine : cur.engine,
       vibeModel: typeof p.vibeModel === 'string' ? p.vibeModel.trim().slice(0, 80) : cur.vibeModel,
+      engineRemembered: typeof p.engineRemembered === 'boolean' ? p.engineRemembered : cur.engineRemembered,
     };
     this.save();
     this.broadcast({ t: 'settings', settings: this.state.settings });
