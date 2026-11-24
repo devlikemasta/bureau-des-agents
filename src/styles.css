@@ -630,6 +630,3 @@ select.versions { background: var(--surface2); color: var(--ink); border: 1px so
 .engine-choice-say { font-size: 14px; }
 .engine-choice-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .engine-choice-remember { font-size: 13px; display: flex; gap: 6px; align-items: center; opacity: 0.85; }
-.engine-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #fff; margin-right: 4px; }
-.engine-badge.claude { background: #c96442; }
-.engine-badge.vibe { background: #f0a030; color: #1a1a1a; }

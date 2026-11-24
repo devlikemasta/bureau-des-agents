@@ -152,10 +152,10 @@ function EngineChoice({ prompt, onDone }: { prompt: string; onDone: () => void }
       <div className="engine-choice-say">🎩 <b>Max</b> : avec quel moteur on lance la mission ?</div>
       <div className="engine-choice-buttons">
         <button className="btn primary" onClick={() => choose('claude')}>
-          <span className="engine-badge claude" aria-hidden="true">C</span> Claude Code
+          Claude Code
         </button>
         <button className="btn primary" onClick={() => choose('vibe')}>
-          <span className="engine-badge vibe" aria-hidden="true">V</span> Mistral Vibe
+          Mistral Vibe
         </button>
         <button className="btn ghost" onClick={onDone}>Annuler</button>
       </div>
