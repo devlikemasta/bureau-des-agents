@@ -68,6 +68,12 @@ def mettre_a_jour():
         return "Ce dossier n'est pas un dépôt Git : mise à jour impossible."
     if not copie_propre():
         return "Mise à jour annulée : tu as des modifications non enregistrées dans le dossier. Rien n'a été changé."
+    code, sortie = lancer(["git", "fetch", "origin"])
+    if code != 0:
+        return f"Impossible de joindre le dépôt distant (pas de connexion ?).\n{sortie}"
+    code, _ = lancer(["git", "rev-parse", "--verify", "--quiet", f"origin/{branche}"])
+    if code != 0:
+        return f"La branche « {branche} » n'existe pas sur le dépôt distant : rien à mettre à jour. Rien n'a été modifié."
     code, sortie = lancer(["git", "pull", "--ff-only", "origin", branche])
     if code != 0:
         return f"Mise à jour refusée par Git (rien n'a été modifié de force) :\n{sortie}"
