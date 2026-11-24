@@ -1,5 +1,9 @@
 # Le moteur Mistral Vibe
 
+**Il suffit d'un seul moteur.** Tu peux utiliser le bureau avec Claude Code seul, avec Mistral Vibe seul, ou
+avec les deux. Si le moteur choisi dans les réglages n'est pas installé, le bureau utilise automatiquement celui
+qui l'est. Les réglages ne proposent que les moteurs installés.
+
 Le Bureau des agents peut travailler avec deux moteurs : **Claude Code** (par défaut) et **Mistral Vibe**.
 Le choix se fait dans les réglages du bureau, section « Le moteur ». Le moteur Vibe utilise ton compte
 Mistral (connexion par `vibe --setup`), pas une clé API : toute `MISTRAL_API_KEY` est retirée de

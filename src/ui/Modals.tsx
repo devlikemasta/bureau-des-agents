@@ -169,8 +169,9 @@ export function SettingsPanel() {
         <div className="modal-body">
           <div className="field">
             <span>Le moteur</span>
-            <label className="radio"><input type="radio" checked={settings.engine === 'claude'} onChange={() => send({ t: 'settings', settings: { engine: 'claude' } })} /> Claude Code (ton abonnement Claude)</label>
-            <label className="radio"><input type="radio" checked={settings.engine === 'vibe'} onChange={() => send({ t: 'settings', settings: { engine: 'vibe' } })} /> Mistral Vibe (ton compte Mistral)</label>
+            <label className="radio"><input type="radio" disabled={!claude?.found} checked={settings.engine === 'claude'} onChange={() => send({ t: 'settings', settings: { engine: 'claude' } })} /> Claude Code (ton abonnement Claude){!claude?.found && ' — non installé'}</label>
+            <label className="radio"><input type="radio" disabled={!vibe?.found} checked={settings.engine === 'vibe'} onChange={() => send({ t: 'settings', settings: { engine: 'vibe' } })} /> Mistral Vibe (ton compte Mistral){!vibe?.found && ' — non installé'}</label>
+            <p className="small muted">Tu n’as pas besoin des deux : un seul suffit. Si le moteur choisi n’est pas installé, le bureau utilise l’autre.</p>
           </div>
           {settings.engine === 'claude' ? (<>
           <label className="field">

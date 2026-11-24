@@ -152,11 +152,22 @@ export class Bureau {
     return this.vibe ? { found: true, version: this.vibe.version, path: this.vibe.path } : { found: false };
   }
 
-  /** Le moteur choisi est-il installé ? Sinon, un message clair pour l'utilisateur. */
+  /**
+   * Le moteur qui travaille : celui que tu as choisi s'il est installé, sinon l'autre.
+   * Il suffit d'avoir l'un des deux : Claude Code (abonnement Claude) ou Mistral Vibe (compte Mistral).
+   */
+  activeEngine(): 'claude' | 'vibe' {
+    const chosen = this.settings.engine;
+    const installed = { claude: !!this.claude, vibe: !!this.vibe };
+    if (installed[chosen]) return chosen;
+    return installed.claude ? 'claude' : installed.vibe ? 'vibe' : chosen;
+  }
+
+  /** Un moteur est-il installé ? Sinon, un message clair pour l'utilisateur. */
   private checkEngine() {
-    if (this.settings.engine === 'vibe') {
-      if (!this.vibe) throw new Error('Mistral Vibe n’est pas installé sur cet ordinateur (commande vibe-acp introuvable).');
-    } else if (!this.claude) throw new Error('Claude Code n’est pas installé sur cet ordinateur.');
+    if (!this.claude && !this.vibe) {
+      throw new Error('Aucun moteur d’agents trouvé : installe Claude Code (abonnement Claude) ou Mistral Vibe (compte Mistral).');
+    }
   }
 
   get settings() { return this.state.settings; }
@@ -252,7 +263,7 @@ export class Bureau {
     const onQuota = (q: Quota) => { this.quota = q; this.broadcast({ t: 'quota', quota: q }); };
     let proc: EngineProc;
     let norm: EngineNorm;
-    if (s.engine === 'vibe') {
+    if (this.activeEngine() === 'vibe') {
       writeVibeTeam(cur.mission.folder, s, readRules(this.dir));
       const vp = new VibeProcess(
         { bin: this.vibe!.path, cwd: cur.mission.folder, mode: s.permission === 'ask' ? 'ask' : 'accept-edits', model: s.vibeModel || undefined, resume },
