@@ -1,5 +1,11 @@
 # Les versions
 
+## Non publié
+
+- Un second moteur d'agents : **Mistral Vibe** (ton compte Mistral), à côté de Claude Code. Le choix se fait dans les réglages, « Le moteur ».
+- Le moteur Claude Code reste celui par défaut : rien ne change pour les installations existantes.
+- Détails et limites du moteur Vibe : [docs/vibe.md](docs/vibe.md).
+
 ## v0.1.0 (14 octobre 2026)
 
 La première version publique.
