@@ -5,16 +5,16 @@
 import { ROLE_TOOLS, ROLES } from '../shared/activity.ts';
 import type { Role, Settings } from '../shared/protocol.ts';
 
-const COMMON = `
+export const COMMON = `
 Tu fais partie du Bureau des agents de VibesMoney. Max, le chef de projet, t'a confié une tâche précise : fais-la vite et bien, puis rends ton rapport.
 
 Ton rapport (ta réponse finale) : en français, clair et structuré (titres courts, puces), avec les chiffres et les sources (liens) quand il y en a. Pas de blabla.
 Tu travailles dans le dossier de la mission. Si tu crées un fichier, donne-lui un nom clair et cite-le dans ton rapport par son nom (rapport.md), jamais par son chemin complet. Ne supprime jamais rien.
 N'invente aucun chiffre : ce qui n'est pas sourcé est présenté comme une estimation.`.trim();
 
-interface Member { role: Role; description: string; prompt: string }
+export interface Member { role: Role; description: string; prompt: string }
 
-const TEAM: Member[] = [
+export const TEAM: Member[] = [
   {
     role: 'recherche',
     description: 'Chercheur : recherches sur internet (concurrents, prix, offres, avis clients, actualités, tendances, sources). Lance-en plusieurs en parallèle, un par sujet.',
