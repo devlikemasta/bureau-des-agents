@@ -10,8 +10,11 @@ import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, w
 import os from 'node:os';
 import path from 'node:path';
 import { countStats, emptyStats } from '../shared/activity.ts';
-import type { ClaudeInfo, FileInfo, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
-import { ClaudeProcess, Normalizer, type ClaudeBinary, type TurnResult } from './claude.ts';
+import type { ClaudeInfo, VibeInfo, FileInfo, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
+import { ClaudeProcess, Normalizer, type ClaudeBinary } from './claude.ts';
+import type { EngineNorm, EngineProc, TurnResult } from './engine.ts';
+import { findVibe, VibeProcess, type VibeBinary } from './vibe.ts';
+import { writeVibeTeam } from './team_vibe.ts';
 import { agentsJson, ALWAYS_ALLOWED, chefPrompt, SESSION_TOOLS } from './team.ts';
 
 const RULES_FILE = 'Règlement du bureau.md';
@@ -41,7 +44,7 @@ Le dossier caché « .bureau » garde l'état du bureau et l'enregistrement de c
 Tu peux le supprimer pour tout recommencer.
 `;
 
-const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' };
+const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '' };
 const CHEF_MODELS = ['', 'sonnet', 'opus', 'haiku', 'fable'];
 const TEAM_MODELS = ['sonnet', 'haiku', 'opus', 'fable', 'inherit'];
 const IDLE_STOP_MS = 15 * 60 * 1000;
@@ -57,8 +60,8 @@ const versionDirName = (rel: string) => rel.replace(/[\\/]+/g, '__').replace(/[^
 interface State { missions: MissionInfo[]; settings: Settings }
 
 interface Live {
-  proc: ClaudeProcess;
-  norm: Normalizer;
+  proc: EngineProc;
+  norm: EngineNorm;
   stopping: boolean;
   /** le dernier message envoyé (pour le renvoyer si la reprise de séance échoue) */
   lastText: string;
@@ -111,10 +114,12 @@ export class Bureau {
   quota: Quota | null = null;
 
   private claude: ClaudeBinary | null;
+  private vibe: VibeBinary | null;
   private broadcast: (m: ServerMsg) => void;
 
-  constructor(claude: ClaudeBinary | null, broadcast: (m: ServerMsg) => void, dir?: string) {
+  constructor(claude: ClaudeBinary | null, vibe: VibeBinary | null, broadcast: (m: ServerMsg) => void, dir?: string) {
     this.claude = claude;
+    this.vibe = vibe;
     this.broadcast = broadcast;
     this.dir = dir ?? path.join(os.homedir(), 'Documents', 'Bureau des agents');
     this.missionsDir = path.join(this.dir, 'Missions');
@@ -143,6 +148,17 @@ export class Bureau {
     return this.claude ? { found: true, version: this.claude.version, path: this.claude.path } : { found: false };
   }
 
+  vibeInfo(): VibeInfo {
+    return this.vibe ? { found: true, version: this.vibe.version, path: this.vibe.path } : { found: false };
+  }
+
+  /** Le moteur choisi est-il installé ? Sinon, un message clair pour l'utilisateur. */
+  private checkEngine() {
+    if (this.settings.engine === 'vibe') {
+      if (!this.vibe) throw new Error('Mistral Vibe n’est pas installé sur cet ordinateur (commande vibe-acp introuvable).');
+    } else if (!this.claude) throw new Error('Claude Code n’est pas installé sur cet ordinateur.');
+  }
+
   get settings() { return this.state.settings; }
 
   setSettings(p: Partial<Settings>) {
@@ -151,6 +167,8 @@ export class Bureau {
       chefModel: typeof p.chefModel === 'string' && CHEF_MODELS.includes(p.chefModel) ? p.chefModel : cur.chefModel,
       teamModel: typeof p.teamModel === 'string' && TEAM_MODELS.includes(p.teamModel) ? p.teamModel : cur.teamModel,
       permission: p.permission === 'ask' || p.permission === 'auto' ? p.permission : cur.permission,
+      engine: p.engine === 'vibe' || p.engine === 'claude' ? p.engine : cur.engine,
+      vibeModel: typeof p.vibeModel === 'string' ? p.vibeModel.trim().slice(0, 80) : cur.vibeModel,
     };
     this.save();
     this.broadcast({ t: 'settings', settings: this.state.settings });
@@ -163,7 +181,7 @@ export class Bureau {
   hello(): ServerMsg {
     const c = this.current;
     return {
-      t: 'hello', claude: this.claudeInfo(), dir: this.dir, settings: this.settings, quota: this.quota,
+      t: 'hello', claude: this.claudeInfo(), vibe: this.vibeInfo(), dir: this.dir, settings: this.settings, quota: this.quota,
       missions: this.missions(), current: c ? { mission: c.mission, log: c.log } : null,
     };
   }
@@ -174,7 +192,7 @@ export class Bureau {
   async start(prompt: string) {
     const text = prompt.trim();
     if (!text) throw new Error('Dis à Max ce que tu veux.');
-    if (!this.claude) throw new Error('Claude Code n’est pas installé sur cet ordinateur.');
+    this.checkEngine();
     if (this.current?.mission.status === 'working') throw new Error('L’équipe est déjà sur une mission. Attends qu’elle la rende, ou arrête-la.');
     if (this.current) this.close();
 
@@ -208,7 +226,7 @@ export class Bureau {
     if (!cur) throw new Error('Lance d’abord une mission.');
     const clean = text.trim();
     if (!clean) return;
-    if (!this.claude) throw new Error('Claude Code n’est pas installé sur cet ordinateur.');
+    this.checkEngine();
     let l = cur.live;
     if (!l || !l.proc.alive) l = this.spawn(cur);
     if (cur.idleTimer) { clearTimeout(cur.idleTimer); cur.idleTimer = null; }
@@ -225,30 +243,43 @@ export class Bureau {
   }
 
   private spawn(cur: Current, opts: { fresh?: boolean } = {}): Live {
-    if (!this.claude) throw new Error('Claude Code n’est pas installé sur cet ordinateur.');
+    this.checkEngine();
     const s = this.settings;
     const resume = opts.fresh ? undefined : cur.mission.sessionId;
-    // le Normalizer renvoie vers la mission courante ; « proc » est connu dès que la ligne suivante a tourné
-    const norm: Normalizer = new Normalizer({
-      emit: (ev) => { if (cur.live?.proc === proc) this.onEvent(cur, ev); },
-      onQuota: (q) => { this.quota = q; this.broadcast({ t: 'quota', quota: q }); },
-      onResult: (r) => { if (cur.live?.proc === proc) this.onResult(cur, r); },
-      folder: cur.mission.folder,
-      names: cur.names,
-    });
-    const proc: ClaudeProcess = new ClaudeProcess(
-      {
-        bin: this.claude.path, cwd: cur.mission.folder, permissionMode: s.permission === 'ask' ? 'acceptEdits' : 'auto',
-        model: s.chefModel || undefined, resume, tools: SESSION_TOOLS, allowedTools: ALWAYS_ALLOWED,
-        agents: agentsJson(s), appendSystemPrompt: chefPrompt(readRules(this.dir)), useApiKey: process.env.BUREAU_USE_API_KEY === '1',
-      },
-      (m) => {
-        if (cur.live?.proc !== proc) return; // un ancien processus qui parle encore
-        const refuse = norm.handle(m);
-        if (refuse) proc.refuseControl(refuse);
-      },
-      (code, signal, stderr) => this.onExit(cur, proc, code, signal, stderr),
-    );
+    // le moteur choisi : le même contrat d'événements, quel que soit le moteur (voir engine.ts)
+    const onEv = (ev: OfficeEvent) => { if (cur.live?.proc === proc) this.onEvent(cur, ev); };
+    const onRes = (r: TurnResult) => { if (cur.live?.proc === proc) this.onResult(cur, r); };
+    const onQuota = (q: Quota) => { this.quota = q; this.broadcast({ t: 'quota', quota: q }); };
+    let proc: EngineProc;
+    let norm: EngineNorm;
+    if (s.engine === 'vibe') {
+      writeVibeTeam(cur.mission.folder, s, readRules(this.dir));
+      const vp = new VibeProcess(
+        { bin: this.vibe!.path, cwd: cur.mission.folder, mode: s.permission === 'ask' ? 'ask' : 'accept-edits', model: s.vibeModel || undefined, resume },
+        { emit: onEv, onResult: onRes, onExit: (code, signal, stderr) => this.onExit(cur, proc, code, signal, stderr) },
+        cur.names,
+      );
+      proc = vp;
+      norm = vp.norm;
+    } else {
+      // le Normalizer renvoie vers la mission courante ; « proc » est connu dès que la ligne suivante a tourné
+      const cn: Normalizer = new Normalizer({ emit: onEv, onQuota, onResult: onRes, folder: cur.mission.folder, names: cur.names });
+      const cp: ClaudeProcess = new ClaudeProcess(
+        {
+          bin: this.claude!.path, cwd: cur.mission.folder, permissionMode: s.permission === 'ask' ? 'acceptEdits' : 'auto',
+          model: s.chefModel || undefined, resume, tools: SESSION_TOOLS, allowedTools: ALWAYS_ALLOWED,
+          agents: agentsJson(s), appendSystemPrompt: chefPrompt(readRules(this.dir)), useApiKey: process.env.BUREAU_USE_API_KEY === '1',
+        },
+        (m) => {
+          if (cur.live?.proc !== cp) return; // un ancien processus qui parle encore
+          const refuse = cn.handle(m);
+          if (refuse) cp.refuseControl(refuse);
+        },
+        (code, signal, stderr) => this.onExit(cur, cp, code, signal, stderr),
+      );
+      proc = cp;
+      norm = cn;
+    }
     const l: Live = { proc, norm, stopping: false, lastText: '', resumed: !!resume };
     cur.live = l;
     proc.start();
@@ -303,7 +334,7 @@ export class Bureau {
     }, IDLE_STOP_MS);
   }
 
-  private onExit(cur: Current, proc: ClaudeProcess, code: number | null, signal: string | null, stderr: string) {
+  private onExit(cur: Current, proc: EngineProc, code: number | null, signal: string | null, stderr: string) {
     const l = cur.live;
     if (!l || l.proc !== proc) return;
     cur.live = null;
@@ -348,6 +379,8 @@ export class Bureau {
         if (!name) return;
         const rel = String(name);
         if (rel.split(path.sep).some((p) => p.startsWith('.') || p === 'node_modules')) return;
+        // les consignes générées pour Vibe (AGENTS.md) ne sont pas un rendu de l'équipe
+        if (rel === 'AGENTS.md') return;
         const prev = cur.fileTimers.get(rel);
         if (prev) clearTimeout(prev);
         cur.fileTimers.set(rel, setTimeout(() => { cur.fileTimers.delete(rel); void this.fileChanged(cur, rel); }, 350));

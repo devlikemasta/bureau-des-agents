@@ -66,6 +66,9 @@ export interface Logged { at: number; ev: OfficeEvent }
 
 export interface ClaudeInfo { found: boolean; version?: string; path?: string }
 
+/** Mistral Vibe (le serveur ACP vibe-acp) : même forme que ClaudeInfo. */
+export type VibeInfo = ClaudeInfo;
+
 /** Une version enregistrée d'un fichier rendu (à chaque modification par l'équipe). */
 export interface VersionInfo { id: string; at: number; size: number; by: string }
 
@@ -92,6 +95,10 @@ export interface Settings {
   teamModel: string;
   /** auto : l'équipe décide seule et ne demande que pour les gestes risqués ; ask : elle demande avant chaque commande */
   permission: 'auto' | 'ask';
+  /** le moteur d'agents : Claude Code (abonnement Claude) ou Mistral Vibe (compte Mistral) */
+  engine: 'claude' | 'vibe';
+  /** le modèle de Vibe pour le chef et l'équipe : '' = le modèle par défaut de Vibe */
+  vibeModel: string;
 }
 
 export interface Quota { fiveHour: number; resetsAt: number | null }
@@ -114,7 +121,7 @@ export type ClientMsg =
 
 // ── Serveur → navigateur ──
 export type ServerMsg =
-  | { t: 'hello'; claude: ClaudeInfo; dir: string; settings: Settings; quota: Quota | null; missions: MissionInfo[]; current: { mission: MissionInfo; log: Logged[] } | null; build?: string }
+  | { t: 'hello'; claude: ClaudeInfo; vibe: VibeInfo; dir: string; settings: Settings; quota: Quota | null; missions: MissionInfo[]; current: { mission: MissionInfo; log: Logged[] } | null; build?: string }
   | { t: 'mission'; mission: MissionInfo }
   | { t: 'ev'; missionId: string; at: number; ev: OfficeEvent }
   | { t: 'closed'; missionId: string }

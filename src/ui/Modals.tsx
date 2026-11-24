@@ -156,6 +156,7 @@ export function SettingsPanel() {
   const settings = useOffice((s) => s.settings);
   const send = useOffice((s) => s.send);
   const claude = useOffice((s) => s.claude);
+  const vibe = useOffice((s) => s.vibe);
   const dir = useOffice((s) => s.dir);
   const voiceOn = useOffice((s) => s.voiceOn);
   const cameraAuto = useOffice((s) => s.cameraAuto);
@@ -166,6 +167,12 @@ export function SettingsPanel() {
       <div className="modal settings" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head"><b>Réglages du bureau</b><button className="close" onClick={close} aria-label="Fermer">×</button></div>
         <div className="modal-body">
+          <div className="field">
+            <span>Le moteur</span>
+            <label className="radio"><input type="radio" checked={settings.engine === 'claude'} onChange={() => send({ t: 'settings', settings: { engine: 'claude' } })} /> Claude Code (ton abonnement Claude)</label>
+            <label className="radio"><input type="radio" checked={settings.engine === 'vibe'} onChange={() => send({ t: 'settings', settings: { engine: 'vibe' } })} /> Mistral Vibe (ton compte Mistral)</label>
+          </div>
+          {settings.engine === 'claude' ? (<>
           <label className="field">
             <span>Le cerveau de Max (le chef)</span>
             <select value={settings.chefModel} onChange={(e) => send({ t: 'settings', settings: { chefModel: e.target.value } })}>
@@ -178,6 +185,13 @@ export function SettingsPanel() {
               {TEAM_MODELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </label>
+          </>) : (
+          <label className="field">
+            <span>Le modèle Vibe (vide = celui par défaut de Vibe)</span>
+            <input type="text" defaultValue={settings.vibeModel} placeholder="ex. mistral-medium-3.5"
+              onBlur={(e) => { if (e.target.value.trim() !== settings.vibeModel) send({ t: 'settings', settings: { vibeModel: e.target.value.trim() } }); }} />
+          </label>
+          )}
           <div className="field">
             <span>Les permissions</span>
             <label className="radio"><input type="radio" checked={settings.permission === 'auto'} onChange={() => send({ t: 'settings', settings: { permission: 'auto' } })} /> L’équipe décide seule, et lève la main pour les gestes risqués</label>
@@ -190,6 +204,7 @@ export function SettingsPanel() {
           </div>
           <p className="small muted">Les réglages comptent pour la prochaine mission. L’équipe ne travaille que dans le dossier de la mission, et ne lance jamais rien hors du bureau sans te demander.</p>
           {claude?.found && <p className="small muted">Claude Code {claude.version} · {tilde(dir)}</p>}
+          {vibe?.found ? <p className="small muted">Mistral Vibe {vibe.version}</p> : <p className="small muted">Mistral Vibe : non installé (commande vibe-acp introuvable).</p>}
           <div className="keys">
             <b>Raccourcis</b>
             <span><kbd>V</kbd> cadre vertical (reel)</span>

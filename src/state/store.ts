@@ -60,6 +60,7 @@ export type Modal =
 interface S {
   connection: 'connecting' | 'live' | 'offline' | 'demo';
   claude: ClaudeInfo | null;
+  vibe: ClaudeInfo | null;
   dir: string;
   settings: Settings;
   quota: Quota | null;
@@ -128,8 +129,9 @@ const MAX_FEED = 160;
 export const useOffice = create<S>((set, get) => ({
   connection: 'connecting',
   claude: null,
+  vibe: null,
   dir: '',
-  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' },
+  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '' },
   quota: null,
   missions: [],
   mission: null,
@@ -184,7 +186,7 @@ export const useOffice = create<S>((set, get) => ({
     const s = get();
     switch (m.t) {
       case 'hello': {
-        set({ claude: m.claude, dir: m.dir, settings: m.settings, quota: m.quota, missions: m.missions });
+        set({ claude: m.claude, vibe: m.vibe, dir: m.dir, settings: m.settings, quota: m.quota, missions: m.missions });
         if (s.replaying) break;
         if (m.current) {
           get().resetMission(m.current.mission);
