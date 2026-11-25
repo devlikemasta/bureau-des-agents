@@ -14,8 +14,6 @@ import os
 import subprocess
 import sys
 import threading
-import tkinter as tk
-from tkinter import scrolledtext
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -87,6 +85,10 @@ def mettre_a_jour():
 
 
 def interface():
+    # tkinter est importé seulement ici : la mise à jour en ligne de commande n'en a pas besoin
+    import tkinter as tk
+    from tkinter import scrolledtext
+
     fenetre = tk.Tk()
     fenetre.title("Mise à jour du Bureau des agents")
     fenetre.geometry("560x380")

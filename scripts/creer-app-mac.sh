@@ -1,11 +1,12 @@
 #!/bin/bash
-# Crée « Bureau des agents.app » à la racine du dépôt : une vraie application macOS
-# (icône, double-clic, pas de Terminal). Relance ce script si tu déplaces le dépôt.
+# Crée « Bureau des agents.app » à la racine du dépôt.
+# L'application est une fenêtre macOS native (AppKit + WebKit) : aucun module à installer.
+# Il faut seulement les outils de développement Apple (xcode-select --install), une seule fois.
+# Relance ce script si tu déplaces le dépôt.
 set -euo pipefail
 
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$RACINE/Bureau des agents.app"
-PYTHON="$(command -v python3)"
 TMP="$(mktemp -d)"
 
 # 1. Icône : favicon.svg -> PNG 1024 -> jeu d'icônes -> .icns
@@ -22,6 +23,9 @@ done
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+printf '%s' "$RACINE" > "$APP/Contents/Resources/racine.txt"
+# Node.js de l'utilisateur (nvm, Homebrew…), trouvé dans un shell interactif
+printf '%s' "$(zsh -ilc 'command -v node' | tail -n 1)" > "$APP/Contents/Resources/node.txt"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -42,12 +46,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Le lanceur ouvre la fenêtre Python du dépôt avec l'interpréteur trouvé à la création
-cat > "$APP/Contents/MacOS/bureau" <<LAUNCHER
-#!/bin/bash
-exec "$PYTHON" "$RACINE/scripts/bureau-app.py"
-LAUNCHER
-chmod +x "$APP/Contents/MacOS/bureau"
+# 3. Compilation du programme natif (source lisible : scripts/bureau-app/main.swift)
+xcrun swiftc -O -o "$APP/Contents/MacOS/bureau" \
+  "$RACINE/scripts/bureau-app/main.swift" \
+  -framework AppKit -framework WebKit
 
 rm -rf "$TMP"
 echo "Application créée : $APP"
