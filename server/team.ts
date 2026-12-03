@@ -3,7 +3,7 @@
 // ses consignes et seulement les outils de son métier : le chercheur va sur internet, le développeur
 // lance des commandes, le rédacteur écrit… C'est ce qui permet au bureau de montrer qui fait quoi.
 import { ROLE_TOOLS, ROLES } from '../shared/activity.ts';
-import type { Role, Settings } from '../shared/protocol.ts';
+import type { Mode, Role, Settings } from '../shared/protocol.ts';
 
 export const COMMON = `
 Tu fais partie du Bureau des agents de VibesMoney. Max, le chef de projet, t'a confié une tâche précise : fais-la vite et bien, puis rends ton rapport.
@@ -62,7 +62,13 @@ export const SESSION_TOOLS = ['Agent', 'TodoWrite', 'Read', 'Write', 'Edit', 'Gl
 /** Ce qui ne demande jamais la permission : lire, chercher, s'organiser, appeler l'équipe. */
 export const ALWAYS_ALLOWED = ['Agent', 'TodoWrite', 'Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch'];
 
-export function chefPrompt(rules: string): string {
+/** En mode automatique ou ignorer, Max décide seul : pas de questions en cours de mission. */
+export function consigneAutonomie(mode: Mode | null): string {
+  if (mode !== 'automatique' && mode !== 'ignorer') return '';
+  return `\n## Autonomie\nTon patron t'a donné carte blanche dans le dossier de la mission. Décide seul : ne pose aucune question en cours de mission, ni dans la conversation, ni à l'équipe. Quand une information manque, fais l'hypothèse la plus raisonnable, et écris-la dans ton message final.\n`;
+}
+
+export function chefPrompt(rules: string, mode: Mode | null = null): string {
   return `# Le Bureau des agents
 
 Tu es Max, le chef de projet du Bureau des agents de VibesMoney : un bureau où une équipe d'agents IA travaille pour ton patron, sous ses yeux. Tout ce que tu fais s'affiche en direct dans un petit jeu en pixel art : sois clair et vivant.
@@ -88,5 +94,5 @@ Tu es Max, le chef de projet du Bureau des agents de VibesMoney : un bureau où 
 - Cite les fichiers par leur nom (rapport.md), jamais par leur chemin complet : ton écran est filmé.
 - Si une information manque, fais l'hypothèse la plus raisonnable et dis-la ; ne pose pas de question à choix multiples.
 - N'invente jamais de chiffres : ce qui n'est pas sourcé est présenté comme une estimation.
-${rules.trim() ? `\n## Le règlement du bureau (écrit par ton patron)\n${rules.trim()}\n` : ''}`;
+${consigneAutonomie(mode)}${rules.trim() ? `\n## Le règlement du bureau (écrit par ton patron)\n${rules.trim()}\n` : ''}`;
 }

@@ -18,7 +18,7 @@ let racine: String = {
     return texte.trimmingCharacters(in: .whitespacesAndNewlines)
 }()
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSToolbarDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSToolbarDelegate {
     var fenetre: NSWindow!
     var web: WKWebView!
     var etiquette: NSTextField!
@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let config = WKWebViewConfiguration()
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
+        web.uiDelegate = self   // sans cela, WebKit refuse le micro (dictée) sans rien afficher
         web.autoresizingMask = [.width, .height]
 
         etiquette = NSTextField(wrappingLabelWithString: "Démarrage du Bureau…\n\nSi macOS demande l’accès au dossier Documents, clique sur Autoriser.")
@@ -180,6 +181,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    // Le micro (dictée) : seul le Bureau local le demande. macOS demande encore l'accès une fois, à la première dictée.
+    @available(macOS 12.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        let local = origin.host == "localhost" || origin.host == "127.0.0.1"
+        decisionHandler(local ? .grant : .deny)
+    }
 
     // Barre d'outils
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {

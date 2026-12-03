@@ -10,7 +10,7 @@ import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, w
 import os from 'node:os';
 import path from 'node:path';
 import { countStats, emptyStats } from '../shared/activity.ts';
-import type { ClaudeInfo, VibeInfo, FileInfo, Logged, MissionInfo, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
+import type { ClaudeInfo, VibeInfo, FileInfo, Logged, MissionInfo, Mode, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
 import { ClaudeProcess, Normalizer, type ClaudeBinary } from './claude.ts';
 import type { EngineNorm, EngineProc, TurnResult } from './engine.ts';
 import { findVibe, VibeProcess, type VibeBinary } from './vibe.ts';
@@ -44,7 +44,18 @@ Le dossier caché « .bureau » garde l'état du bureau et l'enregistrement de c
 Tu peux le supprimer pour tout recommencer.
 `;
 
-const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto', engine: 'claude', vibeModel: '', engineRemembered: false };
+const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', mode: null, modeAsked: false, engine: 'claude', vibeModel: '', engineRemembered: false };
+const MODES: Mode[] = ['manuel', 'accepter', 'automatique', 'ignorer'];
+/** Le mode de Claude Code qui correspond à chaque mode du bureau (voir autoriser pour ce qui reste au bureau). */
+const CLAUDE_MODE: Record<Mode, string> = { manuel: 'manual', accepter: 'acceptEdits', automatique: 'auto', ignorer: 'bypassPermissions' };
+
+/** Le genre d'action qu'un outil fait (null = inconnu : on demande toujours). */
+function genreDe(outil: string): 'lire' | 'ecrire' | 'commandes' | null {
+  if (outil === 'Bash') return 'commandes';
+  if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(outil)) return 'ecrire';
+  if (['Read', 'Grep', 'Glob', 'LS'].includes(outil)) return 'lire';
+  return null;
+}
 const CHEF_MODELS = ['', 'sonnet', 'opus', 'haiku', 'fable'];
 const TEAM_MODELS = ['sonnet', 'haiku', 'opus', 'fable', 'inherit'];
 const IDLE_STOP_MS = 15 * 60 * 1000;
@@ -177,7 +188,8 @@ export class Bureau {
     this.state.settings = {
       chefModel: typeof p.chefModel === 'string' && CHEF_MODELS.includes(p.chefModel) ? p.chefModel : cur.chefModel,
       teamModel: typeof p.teamModel === 'string' && TEAM_MODELS.includes(p.teamModel) ? p.teamModel : cur.teamModel,
-      permission: p.permission === 'ask' || p.permission === 'auto' ? p.permission : cur.permission,
+      mode: p.mode === null ? null : typeof p.mode === 'string' && MODES.includes(p.mode) ? p.mode : cur.mode,
+      modeAsked: typeof p.modeAsked === 'boolean' ? p.modeAsked : cur.modeAsked,
       engine: p.engine === 'vibe' || p.engine === 'claude' ? p.engine : cur.engine,
       vibeModel: typeof p.vibeModel === 'string' ? p.vibeModel.trim().slice(0, 80) : cur.vibeModel,
       engineRemembered: typeof p.engineRemembered === 'boolean' ? p.engineRemembered : cur.engineRemembered,
@@ -267,7 +279,8 @@ export class Bureau {
     if (this.activeEngine() === 'vibe') {
       writeVibeTeam(cur.mission.folder, s, readRules(this.dir));
       const vp = new VibeProcess(
-        { bin: this.vibe!.path, cwd: cur.mission.folder, mode: s.permission === 'ask' ? 'ask' : 'accept-edits', model: s.vibeModel || undefined, resume },
+        // Vibe n'a que deux modes : les autres sont gérés par le bureau (voir autoriser)
+        { bin: this.vibe!.path, cwd: cur.mission.folder, mode: (s.mode ?? 'manuel') === 'manuel' ? 'ask' : 'accept-edits', model: s.vibeModel || undefined, resume },
         { emit: onEv, onResult: onRes, onExit: (code, signal, stderr) => this.onExit(cur, proc, code, signal, stderr) },
         cur.names,
       );
@@ -278,9 +291,9 @@ export class Bureau {
       const cn: Normalizer = new Normalizer({ emit: onEv, onQuota, onResult: onRes, folder: cur.mission.folder, names: cur.names });
       const cp: ClaudeProcess = new ClaudeProcess(
         {
-          bin: this.claude!.path, cwd: cur.mission.folder, permissionMode: s.permission === 'ask' ? 'acceptEdits' : 'auto',
+          bin: this.claude!.path, cwd: cur.mission.folder, permissionMode: CLAUDE_MODE[s.mode ?? 'manuel'],
           model: s.chefModel || undefined, resume, tools: SESSION_TOOLS, allowedTools: ALWAYS_ALLOWED,
-          agents: agentsJson(s), appendSystemPrompt: chefPrompt(readRules(this.dir)), useApiKey: process.env.BUREAU_USE_API_KEY === '1',
+          agents: agentsJson(s), appendSystemPrompt: chefPrompt(readRules(this.dir), s.mode), useApiKey: process.env.BUREAU_USE_API_KEY === '1',
         },
         (m) => {
           if (cur.live?.proc !== cp) return; // un ancien processus qui parle encore
@@ -300,6 +313,12 @@ export class Bureau {
 
   private onEvent(cur: Current, ev: OfficeEvent) {
     const m = cur.mission;
+    // le mode autorise cette action : on répond oui tout de suite, sans montrer de bulle
+    if (ev.k === 'ask' && cur.live && this.autoriser(cur, ev)) {
+      cur.live.proc.answerPermission(ev.requestId, true, cur.live.norm.inputOf(ev.requestId));
+      cur.live.norm.forgetRequest(ev.requestId);
+      return;
+    }
     if (ev.k === 'init') {
       const sid = cur.live?.norm.sessionId;
       if (sid) m.sessionId = sid;
@@ -491,6 +510,24 @@ export class Bureau {
     cur.stopAsked = true;
     if (cur.live?.proc.alive) cur.live.proc.interrupt();
     else this.finish(cur, false, cur.lastChefText, 0, true);
+  }
+
+  /**
+   * Le mode répond à la place de l'utilisateur ? ignorer : tout. automatique : tout ce qui se passe dans le dossier
+   * de la mission. accepter : seulement les écritures. manuel : rien.
+   * Une écriture hors du dossier, ou un outil inconnu, reste une question (sauf en mode ignorer).
+   */
+  private autoriser(cur: Current, ev: Extract<OfficeEvent, { k: 'ask' }>): boolean {
+    const mode = this.settings.mode ?? 'manuel';
+    if (mode === 'manuel') return false;
+    if (mode === 'ignorer') return true;
+    const genre = genreDe(ev.tool);
+    if (!genre || (mode === 'accepter' && genre !== 'ecrire')) return false;
+    if (genre === 'ecrire') {
+      const p = ev.detail;
+      return !!p && !p.includes('..') && (p.startsWith(cur.mission.folder + path.sep) || !path.isAbsolute(p));
+    }
+    return true;
   }
 
   answer(requestId: string, allow: boolean) {

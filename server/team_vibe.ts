@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROLES } from '../shared/activity.ts';
-import type { Settings } from '../shared/protocol.ts';
+import type { Mode, Settings } from '../shared/protocol.ts';
 import { chefPrompt, COMMON, TEAM } from './team.ts';
 
 /** Les étiquettes de métier que le chef met au début de chaque délégation. */
@@ -22,8 +22,8 @@ export const TEAM_TAGS: Record<string, string> = {
 };
 
 /** Les consignes du chef, adaptées à Vibe : il délègue avec agents.spawn et tient son plan avec todo. */
-export function chefPromptVibe(rules: string): string {
-  return chefPrompt(rules)
+export function chefPromptVibe(rules: string, mode: Mode | null = null): string {
+  return chefPrompt(rules, mode)
     .replace('(outil Agent, paramètre subagent_type)', '(outil agents.spawn, consigne commençant par l’étiquette du métier, par exemple « [code] »)')
     .replace('avec l\'outil Agent', 'avec l\'outil agents.spawn')
     .replace('plusieurs appels Agent', 'plusieurs appels agents.spawn')
@@ -39,8 +39,8 @@ function teamSection(): string {
   return `## L’équipe\nQuand une consigne commence par une étiquette entre crochets, tu es ce membre : applique le rôle ci-dessous, et rends ton travail à ton chef (le texte de ta réponse finale).\n\n${roles}\n${COMMON}\n`;
 }
 
-/** Écrit les consignes de la mission (AGENTS.md) : le chef, puis l'équipe. Settings ne sert qu'au modèle, géré par le moteur. */
-export function writeVibeTeam(missionFolder: string, _settings: Settings, rules: string): void {
-  const body = `${chefPromptVibe(rules).trim()}\n\n${teamSection()}`;
+/** Écrit les consignes de la mission (AGENTS.md) : le chef, puis l'équipe. Le mode ne règle que l'autonomie du chef. */
+export function writeVibeTeam(missionFolder: string, settings: Settings, rules: string): void {
+  const body = `${chefPromptVibe(rules, settings.mode).trim()}\n\n${teamSection()}`;
   writeFileSync(path.join(missionFolder, 'AGENTS.md'), body, 'utf-8');
 }

@@ -392,6 +392,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .composer-row.listening textarea { border-color: #ff5d5d; box-shadow: 0 0 0 4px rgba(255, 93, 93, 0.12); }
 .mic { width: 46px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); display: grid; place-items: center; color: var(--ink); flex: none; }
 .mic.on { background: #ff5d5d; border-color: #ff5d5d; color: #fff; animation: pulse-red 1.2s infinite; }
+.mode-pick { flex: none; max-width: 190px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); color: var(--ink); padding: 0 8px; font: inherit; font-size: 13px; }
 @keyframes pulse-red { 50% { box-shadow: 0 0 0 6px rgba(255, 93, 93, 0.18); } }
 .send { flex: none; padding-inline: 18px; }
 .hint { margin-top: 6px; font-size: 12.5px; color: var(--orange2); background: rgba(255, 138, 61, 0.08); border: 1px solid rgba(255, 138, 61, 0.25); border-radius: 10px; padding: 7px 10px; cursor: pointer; }

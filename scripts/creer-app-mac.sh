@@ -42,6 +42,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Pour dicter tes demandes à Max, à la voix.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Pour transformer ta voix en texte, dans le Bureau des agents.</string>
 </dict>
 </plist>
 PLIST

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ROLES } from '../../shared/activity.ts';
+import { MODE_OPTIONS, type Mode } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
 import { robotSprite } from '../engine/robots.ts';
@@ -138,14 +139,13 @@ export function AskBar() {
 }
 
 /** Max demande le moteur quand les deux sont installés et que tu n'as pas coché « Retenir mon choix ». */
-function EngineChoice({ prompt, onDone }: { prompt: string; onDone: () => void }) {
+function EngineChoice({ onChoisi, onDone }: { onChoisi: () => void; onDone: () => void }) {
   const send = useOffice((s) => s.send);
   const [remember, setRemember] = useState(false);
   const choose = (engine: 'claude' | 'vibe') => {
     sfx('click');
     send({ t: 'settings', settings: { engine, engineRemembered: remember } });
-    send({ t: 'start', prompt });
-    onDone();
+    onChoisi();
   };
   return (
     <div className="engine-choice" role="group" aria-label="Choix du moteur">
@@ -167,12 +167,59 @@ function EngineChoice({ prompt, onDone }: { prompt: string; onDone: () => void }
   );
 }
 
+/** Max demande, la première fois, le mode des permissions. */
+function ModeChoice({ prompt, onDone }: { prompt: string; onDone: () => void }) {
+  const send = useOffice((s) => s.send);
+  const choisir = (mode: Mode) => {
+    sfx('click');
+    send({ t: 'settings', settings: { mode, modeAsked: true } });
+    send({ t: 'start', prompt });
+    onDone();
+  };
+  return (
+    <div className="engine-choice" role="group" aria-label="Mode des permissions">
+      <div className="engine-choice-say">🎩 <b>Max</b> : je travaille comment, dans le dossier des missions ?</div>
+      <div className="engine-choice-buttons">
+        {MODE_OPTIONS.map((m) => (
+          <button key={m.mode} className="btn primary" title={m.texte} onClick={() => choisir(m.mode)}>{m.nom}</button>
+        ))}
+        <button className="btn ghost" onClick={onDone}>Annuler</button>
+      </div>
+      <p className="small muted">{MODE_OPTIONS.map((m) => `${m.nom} : ${m.texte}`).join(' · ')}</p>
+    </div>
+  );
+}
+
+/** À l'ouverture du bureau, Max pose la question du mode une seule fois : on le garde, ou on le demande à chaque projet. */
+function ModeOuverture() {
+  const send = useOffice((s) => s.send);
+  const choisir = (mode: Mode | null) => {
+    sfx('click');
+    send({ t: 'settings', settings: { mode, modeAsked: true } });
+  };
+  return (
+    <div className="engine-choice" role="group" aria-label="Mode des permissions">
+      <div className="engine-choice-say">🎩 <b>Max</b> : avant de commencer, comment je travaille dans le dossier des missions ? Tu pourras le changer dans les réglages.</div>
+      <div className="engine-choice-buttons">
+        {MODE_OPTIONS.map((m) => (
+          <button key={m.mode} className="btn primary" title={m.texte} onClick={() => choisir(m.mode)}>{m.nom}</button>
+        ))}
+        <button className="btn ghost" title="Max te demandera le mode au début de chaque projet" onClick={() => choisir(null)}>Demander à chaque projet</button>
+      </div>
+      <p className="small muted">{MODE_OPTIONS.map((m) => `${m.nom} : ${m.texte}`).join(' · ')}</p>
+    </div>
+  );
+}
+
 function Composer() {
   const mission = useOffice((s) => s.mission);
   const claude = useOffice((s) => s.claude);
   const vibe = useOffice((s) => s.vibe);
   const engineRemembered = useOffice((s) => s.settings.engineRemembered);
-  const [pending, setPending] = useState<string | null>(null);
+  const modeChoisi = useOffice((s) => s.settings.mode);
+  const modeAsked = useOffice((s) => s.settings.modeAsked);
+  const modeDecided = modeChoisi !== null;
+  const [pending, setPending] = useState<{ prompt: string; etape: 'moteur' | 'mode' } | null>(null);
   const busy = useOffice((s) => s.busySince !== null);
   const replaying = useOffice((s) => s.replaying);
   const send = useOffice((s) => s.send);
@@ -204,21 +251,37 @@ function Composer() {
     if (!t || replaying) return;
     if (dict.listening) dict.stop();
     sfx('send');
-    if (mode === 'new' && claude?.found && vibe?.found && !engineRemembered) {
-      // les deux moteurs sont là : Max demande lequel utiliser avant de partir
-      setPending(t);
-      setText('');
-      return;
-    }
-    if (mode === 'new') send({ t: 'start', prompt: t });
-    else send({ t: 'say', text: t });
+    if (mode === 'new') {
+      // d'abord le moteur (si les deux sont là), puis le mode des permissions (la première fois), puis on part
+      if (claude?.found && vibe?.found && !engineRemembered) { setPending({ prompt: t, etape: 'moteur' }); setText(''); return; }
+      if (!modeDecided) { setPending({ prompt: t, etape: 'mode' }); setText(''); return; }
+      send({ t: 'start', prompt: t });
+    } else send({ t: 'say', text: t });
     setText('');
+  };
+
+  // après le choix du moteur : le mode, si Max ne le connaît pas encore, sinon on part
+  const apresMoteur = (prompt: string) => {
+    if (modeDecided) { send({ t: 'start', prompt }); setPending(null); }
+    else setPending({ prompt, etape: 'mode' });
   };
 
   return (
     <div className="composer">
-      {pending !== null && <EngineChoice prompt={pending} onDone={() => setPending(null)} />}
+      {!modeAsked && <ModeOuverture />}
+      {pending?.etape === 'moteur' && <EngineChoice onChoisi={() => apresMoteur(pending.prompt)} onDone={() => setPending(null)} />}
+      {pending?.etape === 'mode' && <ModeChoice prompt={pending.prompt} onDone={() => setPending(null)} />}
       <div className={`composer-row ${dict.listening ? 'listening' : ''}`}>
+        <select
+          className="mode-pick"
+          aria-label="Mode des permissions"
+          title="Comment l’équipe travaille : pour la prochaine mission ou la reprise"
+          value={modeChoisi ?? ''}
+          onChange={(e) => send({ t: 'settings', settings: { mode: (e.target.value || null) as Mode | null, modeAsked: true } })}
+        >
+          <option value="">Demander à chaque projet</option>
+          {MODE_OPTIONS.map((m) => <option key={m.mode} value={m.mode} title={m.texte}>{m.nom}</option>)}
+        </select>
         <textarea
           ref={area}
           value={text}

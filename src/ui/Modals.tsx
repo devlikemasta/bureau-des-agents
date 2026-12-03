@@ -1,6 +1,7 @@
 // Les fenêtres par-dessus le bureau : la carte du rendu final, la lecture d'un fichier,
 // les missions précédentes, les réglages, et les petites notifications.
 import { useMemo } from 'react';
+import { MODE_OPTIONS } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { savePref, useOffice } from '../state/store.ts';
 import { applySound } from '../audio/sound.ts';
@@ -197,9 +198,11 @@ export function SettingsPanel() {
           </label>
           )}
           <div className="field">
-            <span>Les permissions</span>
-            <label className="radio"><input type="radio" checked={settings.permission === 'auto'} onChange={() => send({ t: 'settings', settings: { permission: 'auto' } })} /> L’équipe décide seule, et lève la main pour les gestes risqués</label>
-            <label className="radio"><input type="radio" checked={settings.permission === 'ask'} onChange={() => send({ t: 'settings', settings: { permission: 'ask' } })} /> Elle demande avant chaque commande</label>
+            <span>Le mode des permissions</span>
+            {MODE_OPTIONS.map((m) => (
+              <label className="radio" key={m.mode}><input type="radio" checked={settings.mode === m.mode} onChange={() => send({ t: 'settings', settings: { mode: m.mode, modeAsked: true } })} /> <b>{m.nom}</b> : {m.texte}</label>
+            ))}
+            <label className="radio"><input type="radio" checked={settings.mode === null} onChange={() => send({ t: 'settings', settings: { mode: null, modeAsked: true } })} /> <b>Demander à chaque projet</b> : Max demande le mode au début de chaque mission</label>
           </div>
           <div className="field">
             <span>Le spectacle</span>
