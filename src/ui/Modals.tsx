@@ -192,9 +192,13 @@ export function SettingsPanel() {
           </label>
           </>) : (
           <label className="field">
-            <span>Le modèle Vibe (vide = celui par défaut de Vibe)</span>
-            <input type="text" defaultValue={settings.vibeModel} placeholder="ex. mistral-medium-3.5"
-              onBlur={(e) => { if (e.target.value.trim() !== settings.vibeModel) send({ t: 'settings', settings: { vibeModel: e.target.value.trim() } }); }} />
+            <span>Le modèle Vibe</span>
+            <select value={settings.vibeModel} onChange={(e) => send({ t: 'settings', settings: { vibeModel: e.target.value } })}>
+              <option value="">Par défaut de Vibe</option>
+              {(vibe?.models ?? []).map((m) => <option key={m.value} value={m.value}>{m.name}</option>)}
+              {settings.vibeModel && !(vibe?.models ?? []).some((m) => m.value === settings.vibeModel) && <option value={settings.vibeModel}>{settings.vibeModel}</option>}
+            </select>
+            {!vibe?.models?.length && <small className="muted">Liste des modèles en cours de chargement…</small>}
           </label>
           )}
           <div className="field">

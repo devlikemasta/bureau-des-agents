@@ -66,8 +66,11 @@ export interface Logged { at: number; ev: OfficeEvent }
 
 export interface ClaudeInfo { found: boolean; version?: string; path?: string }
 
-/** Mistral Vibe (le serveur ACP vibe-acp) : même forme que ClaudeInfo. */
-export type VibeInfo = ClaudeInfo;
+/** Un modèle que Mistral Vibe propose : value est l'identifiant à donner, name le nom affiché. */
+export interface VibeModel { value: string; name: string }
+
+/** Mistral Vibe (le serveur ACP vibe-acp) : même forme que ClaudeInfo, plus la liste de ses modèles. */
+export type VibeInfo = ClaudeInfo & { models?: VibeModel[] };
 
 /** Une version enregistrée d'un fichier rendu (à chaque modification par l'équipe). */
 export interface VersionInfo { id: string; at: number; size: number; by: string }
@@ -150,4 +153,5 @@ export type ServerMsg =
   | { t: 'team_history'; entries: TeamEntry[] }
   | { t: 'quota'; quota: Quota }
   | { t: 'settings'; settings: Settings }
+  | { t: 'vibe_models'; models: VibeModel[] }
   | { t: 'toast'; kind: 'info' | 'error'; text: string };

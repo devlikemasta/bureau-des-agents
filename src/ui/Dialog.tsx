@@ -1,6 +1,6 @@
 // En bas de l'écran, comme dans un jeu de rôle : Max te parle (son texte s'écrit lettre par lettre),
 // et tu lui réponds : au clavier ou à la voix. C'est le seul endroit où taper : une demande, et l'équipe s'y met.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ROLES } from '../../shared/activity.ts';
 import { MODE_OPTIONS, type Mode } from '../../shared/protocol.ts';
@@ -211,6 +211,69 @@ function ModeOuverture() {
   );
 }
 
+/** Une icône par mode : un trait simple, en couleur du texte. */
+function icone(d: string): ReactNode {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+const ICONES: Record<Mode | 'question', ReactNode> = {
+  manuel: icone('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z'),
+  accepter: icone('M4 20h4L19 9l-4-4L4 16zM14 6l4 4'),
+  automatique: icone('M13 2L4 14h7l-1 8 9-12h-7z'),
+  ignorer: icone('M5 5l7 7-7 7M13 5l7 7-7 7'),
+  question: icone('M9 9a3 3 0 1 1 3 3v2M12 17h.01'),
+};
+
+/** Le mode des permissions : un petit bouton à logo, qui ouvre la liste avec ce que fait chaque mode. */
+function ModePicker() {
+  const send = useOffice((s) => s.send);
+  const mode = useOffice((s) => s.settings.mode);
+  const [ouvert, setOuvert] = useState(false);
+  const boite = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    const fermer = (e: MouseEvent) => { if (!boite.current?.contains(e.target as Node)) setOuvert(false); };
+    document.addEventListener('mousedown', fermer);
+    return () => document.removeEventListener('mousedown', fermer);
+  }, [ouvert]);
+  const choisir = (m: Mode | null) => {
+    setOuvert(false);
+    send({ t: 'settings', settings: { mode: m, modeAsked: true } });
+  };
+  const actuel = MODE_OPTIONS.find((o) => o.mode === mode);
+  const choix: { mode: Mode | null; nom: string; texte: string; icone: ReactNode }[] = [
+    ...MODE_OPTIONS.map((o) => ({ mode: o.mode, nom: o.nom, texte: o.texte, icone: ICONES[o.mode] })),
+    { mode: null, nom: 'Demander à chaque projet', texte: 'Max demande le mode au début de chaque mission', icone: ICONES.question },
+  ];
+  return (
+    <div className="mode-menu" ref={boite}>
+      <button
+        type="button"
+        className="mode-btn"
+        aria-haspopup="listbox"
+        aria-expanded={ouvert}
+        title={actuel ? `Permissions : ${actuel.nom}` : 'Permissions : demandées à chaque projet'}
+        onClick={() => setOuvert(!ouvert)}
+      >
+        {actuel ? ICONES[actuel.mode] : ICONES.question}
+      </button>
+      {ouvert && (
+        <div className="mode-list" role="listbox" aria-label="Mode des permissions">
+          {choix.map((c) => (
+            <button key={c.nom} type="button" role="option" aria-selected={c.mode === mode} className={`mode-item ${c.mode === mode ? 'on' : ''}`} onClick={() => choisir(c.mode)}>
+              <span className="mode-ico">{c.icone}</span>
+              <span><b>{c.nom}</b><small>{c.texte}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Composer() {
   const mission = useOffice((s) => s.mission);
   const claude = useOffice((s) => s.claude);
@@ -272,16 +335,7 @@ function Composer() {
       {pending?.etape === 'moteur' && <EngineChoice onChoisi={() => apresMoteur(pending.prompt)} onDone={() => setPending(null)} />}
       {pending?.etape === 'mode' && <ModeChoice prompt={pending.prompt} onDone={() => setPending(null)} />}
       <div className={`composer-row ${dict.listening ? 'listening' : ''}`}>
-        <select
-          className="mode-pick"
-          aria-label="Mode des permissions"
-          title="Comment l’équipe travaille : pour la prochaine mission ou la reprise"
-          value={modeChoisi ?? ''}
-          onChange={(e) => send({ t: 'settings', settings: { mode: (e.target.value || null) as Mode | null, modeAsked: true } })}
-        >
-          <option value="">Demander à chaque projet</option>
-          {MODE_OPTIONS.map((m) => <option key={m.mode} value={m.mode} title={m.texte}>{m.nom}</option>)}
-        </select>
+        <ModePicker />
         <textarea
           ref={area}
           value={text}

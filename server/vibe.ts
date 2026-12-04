@@ -9,12 +9,12 @@
 // Il tourne avec le compte Mistral connecté à Vibe : on retire les clés API de son environnement pour qu'il
 // ne bascule jamais en facturation à l'usage.
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { describeAct, permissionText, roleOfType, ROLES, cut } from '../shared/activity.ts';
-import type { OfficeEvent, PlanItem, Role } from '../shared/protocol.ts';
+import type { OfficeEvent, PlanItem, Role, VibeModel } from '../shared/protocol.ts';
 import type { EngineNorm, EngineProc, TurnResult } from './engine.ts';
 
 const PROTOCOL_VERSION = 1;
@@ -41,6 +41,52 @@ export async function findVibe(): Promise<VibeBinary | null> {
     } catch { /* on essaie le suivant */ }
   }
   return null;
+}
+
+/**
+ * Les modèles que Vibe propose : session/new les déclare dans configOptions. Une session jetable, dans un dossier
+ * temporaire, lancée puis arrêtée. Liste vide si Vibe ne répond pas dans les 30 secondes.
+ */
+export function listVibeModels(bin: string): Promise<VibeModel[]> {
+  return new Promise((resolve) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'bureau-vibe-'));
+    const p = spawn(bin, [], { cwd: dir, stdio: ['pipe', 'pipe', 'ignore'] });
+    const attente = new Map<number, (m: Json) => void>();
+    let buf = '';
+    let id = 0;
+    const fin = (liste: VibeModel[]) => {
+      clearTimeout(minuteur);
+      p.kill();
+      rmSync(dir, { recursive: true, force: true });
+      resolve(liste);
+    };
+    const minuteur = setTimeout(() => fin([]), 30_000);
+    p.on('error', () => fin([]));
+    p.stdout.on('data', (d: Buffer) => {
+      buf += d.toString();
+      let i: number;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const ligne = buf.slice(0, i);
+        buf = buf.slice(i + 1);
+        try {
+          const m = JSON.parse(ligne) as Json;
+          const f = m.id !== undefined ? attente.get(m.id) : undefined;
+          if (f) { attente.delete(m.id); f(m); }
+        } catch { /* une ligne qui n'est pas du JSON : on l'ignore */ }
+      }
+    });
+    const req = (method: string, params: Json) => new Promise<Json>((ok) => {
+      const n = ++id;
+      attente.set(n, ok);
+      p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n');
+    });
+    (async () => {
+      await req('initialize', { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: CLIENT_NAME, version: '0.1.0' } });
+      const s = await req('session/new', { cwd: dir, mcpServers: [] });
+      const opt = ((s.result?.configOptions ?? []) as Json[]).find((c) => c.id === 'model');
+      fin(((opt?.options ?? []) as Json[]).map((o) => ({ value: String(o.value), name: String(o.name ?? o.value) })));
+    })().catch(() => fin([]));
+  });
 }
 
 /** Les modes d'approbation de Vibe : « ask » demande avant chaque action à risque. */

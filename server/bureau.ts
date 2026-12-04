@@ -10,10 +10,10 @@ import { appendFile, copyFile, mkdir, readdir, readFile, rename, stat, unlink, w
 import os from 'node:os';
 import path from 'node:path';
 import { countStats, emptyStats } from '../shared/activity.ts';
-import type { ClaudeInfo, VibeInfo, FileInfo, Logged, MissionInfo, Mode, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
+import type { ClaudeInfo, VibeInfo, VibeModel, FileInfo, Logged, MissionInfo, Mode, OfficeEvent, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo } from '../shared/protocol.ts';
 import { ClaudeProcess, Normalizer, type ClaudeBinary } from './claude.ts';
 import type { EngineNorm, EngineProc, TurnResult } from './engine.ts';
-import { findVibe, VibeProcess, type VibeBinary } from './vibe.ts';
+import { findVibe, listVibeModels, VibeProcess, type VibeBinary } from './vibe.ts';
 import { writeVibeTeam } from './team_vibe.ts';
 import { agentsJson, ALWAYS_ALLOWED, chefPrompt, SESSION_TOOLS } from './team.ts';
 
@@ -123,6 +123,7 @@ export class Bureau {
   private saveTimer: NodeJS.Timeout | null = null;
   current: Current | null = null;
   quota: Quota | null = null;
+  private vibeModels: VibeModel[] = [];
 
   private claude: ClaudeBinary | null;
   private vibe: VibeBinary | null;
@@ -137,6 +138,8 @@ export class Bureau {
     this.stateFile = path.join(this.dir, '.bureau', 'state.json');
     this.recDir = path.join(this.dir, '.bureau', 'missions');
     this.verDir = path.join(this.dir, '.bureau', 'versions');
+    // la liste des modèles de Vibe : interrogée une fois, puis envoyée au navigateur quand elle est prête
+    if (vibe) listVibeModels(vibe.path).then((models) => { this.vibeModels = models; this.broadcast({ t: 'vibe_models', models }); });
   }
 
   async init() {
@@ -160,7 +163,7 @@ export class Bureau {
   }
 
   vibeInfo(): VibeInfo {
-    return this.vibe ? { found: true, version: this.vibe.version, path: this.vibe.path } : { found: false };
+    return this.vibe ? { found: true, version: this.vibe.version, path: this.vibe.path, models: this.vibeModels } : { found: false };
   }
 
   /**
