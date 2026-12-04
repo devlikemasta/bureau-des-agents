@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { countStats, emptyStats } from '../../shared/activity.ts';
 import type {
-  ActKind, ClaudeInfo, ClientMsg, FileInfo, MissionInfo, MissionStats, OfficeEvent, PlanItem, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo,
+  ActKind, ClaudeInfo, ClientMsg, FileInfo, MissionInfo, MissionStats, OfficeEvent, PlanItem, Quota, Role, ServerMsg, Settings, TeamEntry, VersionInfo, VibeInfo,
 } from '../../shared/protocol.ts';
 import { sfx } from '../audio/sfx.ts';
 import { say } from '../audio/voice.ts';
@@ -60,6 +60,7 @@ export type Modal =
 interface S {
   connection: 'connecting' | 'live' | 'offline' | 'demo';
   claude: ClaudeInfo | null;
+  vibe: VibeInfo | null;
   dir: string;
   settings: Settings;
   quota: Quota | null;
@@ -128,8 +129,9 @@ const MAX_FEED = 160;
 export const useOffice = create<S>((set, get) => ({
   connection: 'connecting',
   claude: null,
+  vibe: null,
   dir: '',
-  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' },
+  settings: { chefModel: 'sonnet', teamModel: 'sonnet', mode: null, modeAsked: false, engine: 'claude', vibeModel: '', engineRemembered: false },
   quota: null,
   missions: [],
   mission: null,
@@ -184,7 +186,7 @@ export const useOffice = create<S>((set, get) => ({
     const s = get();
     switch (m.t) {
       case 'hello': {
-        set({ claude: m.claude, dir: m.dir, settings: m.settings, quota: m.quota, missions: m.missions });
+        set({ claude: m.claude, vibe: m.vibe, dir: m.dir, settings: m.settings, quota: m.quota, missions: m.missions });
         if (s.replaying) break;
         if (m.current) {
           get().resetMission(m.current.mission);
@@ -219,6 +221,9 @@ export const useOffice = create<S>((set, get) => ({
         break;
       case 'quota':
         set({ quota: m.quota });
+        break;
+      case 'vibe_models':
+        set({ vibe: get().vibe ? { ...get().vibe!, models: m.models } : get().vibe });
         break;
       case 'settings':
         set({ settings: m.settings });

@@ -66,6 +66,12 @@ export interface Logged { at: number; ev: OfficeEvent }
 
 export interface ClaudeInfo { found: boolean; version?: string; path?: string }
 
+/** Un modèle que Mistral Vibe propose : value est l'identifiant à donner, name le nom affiché. */
+export interface VibeModel { value: string; name: string }
+
+/** Mistral Vibe (le serveur ACP vibe-acp) : même forme que ClaudeInfo, plus la liste de ses modèles. */
+export type VibeInfo = ClaudeInfo & { models?: VibeModel[] };
+
 /** Une version enregistrée d'un fichier rendu (à chaque modification par l'équipe). */
 export interface VersionInfo { id: string; at: number; size: number; by: string }
 
@@ -90,9 +96,32 @@ export interface Settings {
   chefModel: string;
   /** le cerveau de l'équipe : sonnet, haiku, opus, fable ou inherit (le même que le chef) */
   teamModel: string;
-  /** auto : l'équipe décide seule et ne demande que pour les gestes risqués ; ask : elle demande avant chaque commande */
-  permission: 'auto' | 'ask';
+  /** le mode des permissions ; null = « demander à chaque projet » (Max le demande au lancement) */
+  mode: Mode | null;
+  /** vrai quand la question du mode a été posée à l'ouverture du bureau (une seule fois) */
+  modeAsked: boolean;
+  /** le moteur d'agents : Claude Code (abonnement Claude) ou Mistral Vibe (compte Mistral) */
+  engine: 'claude' | 'vibe';
+  /** le modèle de Vibe pour le chef et l'équipe : '' = le modèle par défaut de Vibe */
+  vibeModel: string;
+  /** vrai quand l'utilisateur a coché « Retenir mon choix » : Max ne demande plus le moteur */
+  engineRemembered: boolean;
 }
+
+/**
+ * Les modes des permissions, comme dans Claude Code.
+ * manuel : elle demande pour chaque action · accepter : elle écrit les fichiers seule, demande pour les commandes ·
+ * automatique : elle décide seule dans le dossier de la mission · ignorer : elle fait tout, sans rien demander.
+ */
+export type Mode = 'manuel' | 'accepter' | 'automatique' | 'ignorer';
+
+/** Les modes, avec le nom et la phrase affichés dans le bureau. */
+export const MODE_OPTIONS: { mode: Mode; nom: string; texte: string }[] = [
+  { mode: 'manuel', nom: 'Manuel', texte: 'elle demande pour chaque action' },
+  { mode: 'accepter', nom: 'Accepter les modifications', texte: 'elle écrit les fichiers seule, demande pour les commandes' },
+  { mode: 'automatique', nom: 'Automatique', texte: 'elle décide seule dans le dossier de la mission' },
+  { mode: 'ignorer', nom: 'Ignorer les permissions', texte: 'elle fait tout sans rien demander (missions de confiance)' },
+];
 
 export interface Quota { fiveHour: number; resetsAt: number | null }
 
@@ -114,7 +143,7 @@ export type ClientMsg =
 
 // ── Serveur → navigateur ──
 export type ServerMsg =
-  | { t: 'hello'; claude: ClaudeInfo; dir: string; settings: Settings; quota: Quota | null; missions: MissionInfo[]; current: { mission: MissionInfo; log: Logged[] } | null; build?: string }
+  | { t: 'hello'; claude: ClaudeInfo; vibe: VibeInfo; dir: string; settings: Settings; quota: Quota | null; missions: MissionInfo[]; current: { mission: MissionInfo; log: Logged[] } | null; build?: string }
   | { t: 'mission'; mission: MissionInfo }
   | { t: 'ev'; missionId: string; at: number; ev: OfficeEvent }
   | { t: 'closed'; missionId: string }
@@ -124,4 +153,5 @@ export type ServerMsg =
   | { t: 'team_history'; entries: TeamEntry[] }
   | { t: 'quota'; quota: Quota }
   | { t: 'settings'; settings: Settings }
+  | { t: 'vibe_models'; models: VibeModel[] }
   | { t: 'toast'; kind: 'info' | 'error'; text: string };

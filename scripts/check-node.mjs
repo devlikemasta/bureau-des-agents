@@ -6,9 +6,11 @@ if (maj < 22 || (maj === 22 && min < 18)) {
   console.error('  Installe la dernière version sur https://nodejs.org, puis relance « npm start ».\n');
   process.exit(1);
 }
-try {
-  execFileSync('claude', ['--version'], { stdio: 'ignore', timeout: 15000 });
-} catch {
-  console.warn('\n  ⚠  Claude Code n’est pas trouvé : le bureau s’ouvrira en démo.');
-  console.warn('  Installe-le (https://claude.com/claude-code), connecte-toi avec « claude », puis relance « npm start ».\n');
+// Il suffit d'un seul moteur : Claude Code (abonnement Claude) ou Mistral Vibe (compte Mistral)
+const found = (cmd) => { try { execFileSync(cmd, ['--version'], { stdio: 'ignore', timeout: 15000 }); return true; } catch { return false; } };
+if (!found('claude') && !found('vibe-acp')) {
+  console.warn('\n  ⚠  Aucun moteur d’agents trouvé : le bureau s’ouvrira en démo.');
+  console.warn('  Installe Claude Code (https://claude.com/claude-code, abonnement Claude)');
+  console.warn('  ou Mistral Vibe (curl -LsSf https://mistral.ai/vibe/install.sh | bash, compte Mistral),');
+  console.warn('  connecte-toi, puis relance « npm start ».\n');
 }

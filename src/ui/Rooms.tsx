@@ -3,7 +3,7 @@
 // historique, l'équipe et ses outils, la machine, les rendus et l'aperçu des sites créés.
 import { useEffect, useMemo, useState } from 'react';
 import { ROLE_TOOLS, ROLES, TOOL_INFO } from '../../shared/activity.ts';
-import type { PlanItem, Role } from '../../shared/protocol.ts';
+import { MODE_OPTIONS, type PlanItem, type Role } from '../../shared/protocol.ts';
 import { jukebox, TRACKS } from '../audio/music.ts';
 import { sfx } from '../audio/sfx.ts';
 import { world } from '../engine/instance.ts';
@@ -214,7 +214,7 @@ function MachineRoom() {
     ['Connexion', 'ton abonnement Claude (aucune clé API, aucune facturation à l’usage)'],
     ['Cerveau de Max', mission?.model ? `${mission.model} (réglage : ${settings.chefModel || 'par défaut'})` : settings.chefModel || 'par défaut'],
     ['Cerveau de l’équipe', settings.teamModel === 'inherit' ? 'le même que Max' : settings.teamModel],
-    ['Permissions', settings.permission === 'auto' ? 'automatiques : l’agent lève la main pour les gestes risqués' : 'demandées avant chaque commande'],
+    ['Permissions', settings.mode ? (MODE_OPTIONS.find((m) => m.mode === settings.mode)?.nom ?? settings.mode) : 'demandées à chaque projet'],
     ['Énergie (5 h)', quota ? `${Math.round(quota.fiveHour * 100)} % utilisés${quota.resetsAt ? `, rechargée à ${new Date(quota.resetsAt * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}` : 'pas encore mesurée'],
     ['Dossier du bureau', dir ? tilde(dir) : '—'],
     ['Mission en cours', mission ? tilde(mission.folder) : 'aucune'],

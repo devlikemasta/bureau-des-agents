@@ -6,3 +6,5 @@ dist/
 .env.*
 .vscode/
 .idea/
+Bureau des agents.app/
+.captures/

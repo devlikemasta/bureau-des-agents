@@ -392,6 +392,16 @@ button:disabled { cursor: default; opacity: 0.45; }
 .composer-row.listening textarea { border-color: #ff5d5d; box-shadow: 0 0 0 4px rgba(255, 93, 93, 0.12); }
 .mic { width: 46px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); display: grid; place-items: center; color: var(--ink); flex: none; }
 .mic.on { background: #ff5d5d; border-color: #ff5d5d; color: #fff; animation: pulse-red 1.2s infinite; }
+.mode-menu { position: relative; flex: none; }
+.mode-btn { width: 40px; height: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.mode-btn[aria-expanded="true"] { border-color: var(--orange2); }
+.mode-list { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30; width: 280px; padding: 6px; border-radius: 12px; border: 1px solid var(--line2); background: var(--surface2); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.mode-item { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.mode-item:hover { background: rgba(255, 255, 255, 0.06); }
+.mode-item.on { background: rgba(255, 138, 61, 0.14); }
+.mode-item b { display: block; font-size: 13.5px; }
+.mode-item small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.7; }
+.mode-ico { flex: none; margin-top: 1px; color: var(--orange2); }
 @keyframes pulse-red { 50% { box-shadow: 0 0 0 6px rgba(255, 93, 93, 0.18); } }
 .send { flex: none; padding-inline: 18px; }
 .hint { margin-top: 6px; font-size: 12.5px; color: var(--orange2); background: rgba(255, 138, 61, 0.08); border: 1px solid rgba(255, 138, 61, 0.25); border-radius: 10px; padding: 7px 10px; cursor: pointer; }
@@ -624,3 +634,9 @@ select.versions { background: var(--surface2); color: var(--ink); border: 1px so
 .exit-filming button { border: 1px solid var(--line2); background: rgba(14, 14, 18, 0.92); backdrop-filter: blur(10px); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 .exit-filming .quit { border-color: rgba(255, 138, 61, 0.5); color: var(--orange2); }
 @media (max-width: 760px) { .kv div { grid-template-columns: 1fr; } .who-row { grid-template-columns: auto auto 1fr; } .who-state { display: none; } }
+
+/* Max demande le moteur (Claude Code ou Mistral Vibe) */
+.engine-choice { display: grid; gap: 8px; padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+.engine-choice-say { font-size: 14px; }
+.engine-choice-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.engine-choice-remember { font-size: 13px; display: flex; gap: 6px; align-items: center; opacity: 0.85; }

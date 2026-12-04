@@ -15,6 +15,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { ClientMsg, ServerMsg } from '../shared/protocol.ts';
 import { Bureau } from './bureau.ts';
 import { findClaude } from './claude.ts';
+import { findVibe } from './vibe.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -43,6 +44,7 @@ const TYPES: Record<string, string> = {
 const PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals; frame-ancestors 'self'";
 
 const claude = await findClaude();
+const vibe = await findVibe();
 // la version du bureau compilé : un onglet resté ouvert se recharge quand elle change
 const BUILD = (() => { try { return String(Math.round(statSync(path.join(DIST, 'index.html')).mtimeMs)); } catch { return 'dev'; } })();
 const clients = new Set<WebSocket>();
@@ -52,7 +54,7 @@ function broadcast(m: ServerMsg) {
   for (const c of clients) if (c.readyState === c.OPEN) c.send(s);
 }
 
-const bureau = new Bureau(claude, broadcast, process.env.BUREAU_DIR);
+const bureau = new Bureau(claude, vibe, broadcast, process.env.BUREAU_DIR);
 await bureau.init();
 
 // ── Le serveur web (le bureau compilé) ──
@@ -199,6 +201,7 @@ function listen(port: number) {
     console.log(`  ➜  ${DEV ? `Pont prêt (le bureau : http://localhost:${DEV_PORT})` : url}`);
     console.log(`  📁  Les missions : ${bureau.missionsDir}`);
     console.log(claude ? `  ✓  Claude Code ${claude.version} (${claude.path})` : '  ✗  Claude Code introuvable : le bureau tournera en démo.');
+    console.log(vibe ? `  ✓  Mistral Vibe ${vibe.version} (${vibe.path})` : '  –  Mistral Vibe non installé (moteur Vibe indisponible).');
     console.log('  ⏹  Pour arrêter : Ctrl + C');
     console.log('');
     if (args.has('--open') && !DEV) {
