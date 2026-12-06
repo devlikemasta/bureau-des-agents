@@ -124,6 +124,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 @keyframes blink-dot { 50% { opacity: 0.25; } }
 
 /* les bulles des robots */
+/* 로컬 수정: 한글 구역 이름표 (Office.tsx ZoneSigns) */
+.zone-sign { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; font: 700 max(10px, calc(var(--s) * 6px)) / 1.15 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; padding: 0.1em 0.4em; border-radius: 2px; background: #120f19; color: color-mix(in srgb, var(--c) 85%, white); border-top: 1px solid color-mix(in srgb, var(--c) 55%, #120f19); }
+.zone-sign b { margin-left: 0.35em; color: #fff; }
+.zone-sign b:empty { display: none; }
+.board-title { position: absolute; z-index: 1; pointer-events: none; font: 700 max(10px, calc(var(--s) * 6px)) / 1 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; color: #ff7a1a; border-bottom: 1px solid #ff9a4d; padding-bottom: 1px; }
 .bubble-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; will-change: transform; }
 .bubble, .tag {
   position: absolute;

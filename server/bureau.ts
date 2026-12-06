@@ -25,7 +25,7 @@ sur toi, avec tes mots, comme si tu briefais de nouveaux collègues.
 <!-- Par exemple : « Je m'appelle Alex, je suis coach sportif à Lyon. Je vends des programmes en ligne à des femmes de 30 à 45 ans. » -->
 
 ## Comment travailler pour moi
-- Réponds-moi en français, simplement.
+- 한국어로, 쉬운 말로 답해 줘.
 - Va droit au but : je veux des livrables prêts à servir.
 - Range tout dans le dossier de la mission, avec des noms de fichiers clairs.
 `;
@@ -41,9 +41,10 @@ Le dossier caché « .bureau » garde l'état du bureau et l'enregistrement de c
 Tu peux le supprimer pour tout recommencer.
 `;
 
-const DEFAULT_SETTINGS: Settings = { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' };
+// 로컬 수정: Max는 Opus, 팀은 역할별 모델('auto')이 기본
+const DEFAULT_SETTINGS: Settings = { chefModel: 'opus', teamModel: 'auto', permission: 'auto' };
 const CHEF_MODELS = ['', 'sonnet', 'opus', 'haiku', 'fable'];
-const TEAM_MODELS = ['sonnet', 'haiku', 'opus', 'fable', 'inherit'];
+const TEAM_MODELS = ['auto', 'sonnet', 'haiku', 'opus', 'fable', 'inherit'];
 const IDLE_STOP_MS = 15 * 60 * 1000;
 const MAX_LOG = 8000;
 const MAX_MISSIONS = 300;

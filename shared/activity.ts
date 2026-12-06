@@ -13,23 +13,60 @@ export interface RoleInfo {
 }
 
 export const ROLES: Record<Role, RoleInfo> = {
-  chef: { label: 'Chef de projet', icon: '⭐', color: '#FF8A3D', type: '', what: 'Il reçoit ta demande, fait le plan, répartit le travail et assemble le rendu.' },
-  recherche: { label: 'Recherche', icon: '🔎', color: '#4FB3FF', type: 'chercheur', what: 'Cherche sur internet : concurrents, prix, avis, actualités, sources.' },
-  code: { label: 'Code', icon: '💻', color: '#3DDC97', type: 'developpeur', what: 'Code, sites, scripts, automatisations : ce qui se lance et se teste.' },
-  design: { label: 'Design', icon: '🎨', color: '#FF6FA8', type: 'designer', what: 'Pages web soignées, maquettes, visuels, mise en forme.' },
-  redaction: { label: 'Rédaction', icon: '✍️', color: '#A98BFF', type: 'redacteur', what: 'Posts, e-mails, articles, scripts vidéo, rapports.' },
-  analyse: { label: 'Analyse', icon: '📊', color: '#FFC93D', type: 'analyste', what: 'Chiffres, tableaux, fichiers, comparatifs, calculs.' },
-  renfort: { label: 'Renfort', icon: '🤖', color: '#9AA3B5', type: '', what: 'Un coup de main sur une tâche à part.' },
+  // 로컬 수정: 이름(label)과 설명(what)을 한국어로
+  chef: { label: '팀장', icon: '⭐', color: '#FF8A3D', type: '', what: '요청을 받아 계획을 세우고, 직원들에게 일을 나눠 주고, 결과물을 하나로 합친다.' },
+  recherche: { label: '조사', icon: '🔎', color: '#4FB3FF', type: 'chercheur', what: '인터넷 조사: 경쟁 서비스, 가격, 후기, 소식, 공식 문서.' },
+  code: { label: '개발', icon: '💻', color: '#3DDC97', type: 'developpeur', what: '코드, 웹사이트, 스크립트, 자동화. 로그인·DB가 있는 사이트도 만든다 (Spring Boot·MySQL).' },
+  design: { label: '디자인', icon: '🎨', color: '#FF6FA8', type: 'designer', what: '보기 좋은 웹페이지, 화면 시안, 그림, 결과물 꾸미기.' },
+  redaction: { label: '글쓰기', icon: '✍️', color: '#A98BFF', type: 'redacteur', what: 'SNS 글, 이메일, 블로그 글, 영상 대본, 문서.' },
+  analyse: { label: '분석', icon: '📊', color: '#FFC93D', type: 'analyste', what: '숫자, 비교표, 계산, 데이터 파일.' },
+  // 로컬 수정: 새 직원 두 명. 자리는 조사 구역 아랫줄 (layout.ts)
+  qualite: { label: '기획·검수', icon: '✅', color: '#7FE0D4', type: 'controleur', what: '요구사항 정리(꼭 할 것, 안 할 것, 화면 목록), 완성본이 요구사항대로인지 확인, 테스트 실행.' },
+  ops: { label: '운영', icon: '🛠️', color: '#C9A27E', type: 'operateur', what: '배포 준비 파일, 서버·도메인 설정 안내, 모니터링·로그 확인, 백업, 장애 대응 안내서.' },
+  // 로컬 수정: 홍보 담당. 자리는 분석 구역 오른쪽 (layout.ts)
+  marketing: { label: '홍보', icon: '📣', color: '#B5E655', type: 'marketeur', what: '첫 유저 모으기 계획, 홍보할 곳 찾기, 커뮤니티별 홍보 글·스토어 문구 초안, 피드백 받는 방법.' },
+  renfort: { label: '지원', icon: '🤖', color: '#9AA3B5', type: '', what: '따로 떨어진 일을 잠깐 도와준다.' },
 };
+
+/**
+ * 역할별 모델 (팀 모델 설정이 'auto'일 때 쓴다).
+ * 판단이 중요한 일(계획, 검수)은 Opus, 매일 하는 일은 Sonnet, 많이 돌리는 단순 조사는 Haiku.
+ */
+export const ROLE_MODELS: Record<Role, string> = {
+  chef: 'opus',
+  recherche: 'haiku',
+  code: 'sonnet',
+  design: 'sonnet',
+  redaction: 'sonnet',
+  analyse: 'sonnet',
+  qualite: 'opus',
+  ops: 'sonnet',
+  marketing: 'sonnet',
+  renfort: 'sonnet',
+};
+
+/** 화면에 보여 줄 역할의 모델 이름 */
+export function roleModel(role: Role, teamModel: string, chefModel: string): string {
+  if (role === 'chef') return chefModel || 'par défaut';
+  if (!teamModel || teamModel === 'auto') return ROLE_MODELS[role];
+  if (teamModel === 'inherit') return 'comme Max';
+  return teamModel;
+}
 
 /** Les outils Claude Code de chaque métier (le chef a tous ceux de la séance). */
 export const ROLE_TOOLS: Record<Role, string[]> = {
   chef: ['Agent', 'TodoWrite', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
   recherche: ['WebSearch', 'WebFetch', 'Read', 'Glob', 'Grep'],
-  code: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebFetch'],
+  // 로컬 수정: 개발 담당에 WebSearch 추가 (Spring Boot·DB 공식 문서를 찾아보게)
+  code: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebSearch', 'WebFetch'],
   design: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebFetch'],
   redaction: ['Read', 'Write', 'Edit', 'Glob', 'Grep'],
   analyse: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
+  // 검수 담당은 테스트·빌드를 돌려 봐야 해서 Bash가 있다. 코드를 고치지 말라는 건 지시문(team.ts)으로 막는다.
+  qualite: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
+  ops: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebSearch', 'WebFetch'],
+  // 홍보 담당은 커뮤니티와 경쟁 서비스를 찾아봐야 해서 인터넷 도구가 있다. 명령 실행(Bash)은 없다.
+  marketing: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
   renfort: [],
 };
 
@@ -54,6 +91,9 @@ export const NAMES: Record<Role, string[]> = {
   design: ['Frida', 'Coco', 'Henri', 'Sonia', 'Saul'],
   redaction: ['Colette', 'Victor', 'Simone', 'Jules', 'George'],
   analyse: ['Marie', 'Blaise', 'Émilie', 'Gaspard', 'Ada'],
+  qualite: ['Deming', 'Kaoru', 'Juran', 'Walter'],
+  ops: ['Radia', 'Ken', 'Vint', 'Barbara'],
+  marketing: ['Seth', 'Mary', 'David', 'Edward'],
   renfort: ['Bob', 'Lulu', 'Gaston', 'Nina', 'Momo', 'Kiki'],
 };
 

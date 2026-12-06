@@ -221,7 +221,8 @@ export class World {
   // ── Les places ──
   private assignSeat(role: Role): Seat | null {
     const free = (r: Role | null) => SEATS.find((s) => (r === null || s.role === r) && !this.seatOf.has(s.id)) ?? null;
-    return free(role) ?? (role === 'renfort' ? free(null) : null);
+    // 로컬 수정: 자기 구역 책상이 다 차면 빈 책상을 아무거나 빌린다 (조사 책상이 6개에서 3개로 줄어서).
+    return free(role) ?? free(null);
   }
 
   private overflowSpot(): Tile {

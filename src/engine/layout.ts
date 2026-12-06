@@ -41,12 +41,18 @@ export interface Zone { role: Role; label: string; x: number; y: number; w: numb
 
 /** Les coins du bureau (le tapis au sol et l'étiquette). */
 export const ZONES: Zone[] = [
-  { role: 'recherche', label: 'Recherche', x: 1, y: 3, w: 6, h: 6 },
-  { role: 'code', label: 'Atelier code', x: 15, y: 3, w: 6, h: 3 },
-  { role: 'design', label: 'Studio design', x: 15, y: 6, w: 6, h: 3 },
-  { role: 'redaction', label: 'Rédaction', x: 1, y: 10, w: 6, h: 3 },
-  { role: 'analyse', label: 'Analyse', x: 15, y: 10, w: 4, h: 3 },
-  { role: 'chef', label: 'Max, chef de projet', x: 9, y: 6, w: 4, h: 3 },
+  // 로컬 수정: 이름표를 한국어로. 조사 구역 아랫줄을 기획·검수와 운영 구역으로 나눴다.
+  // 픽셀 글꼴에 한글이 없어서 이름표는 그림 위에 글자로 얹는다 (Office.tsx ZoneSigns).
+  { role: 'recherche', label: '조사', x: 1, y: 3, w: 6, h: 3 },
+  { role: 'qualite', label: '기획·검수', x: 1, y: 6, w: 4, h: 3 },
+  { role: 'ops', label: '운영', x: 5, y: 6, w: 2, h: 3 },
+  { role: 'code', label: '개발', x: 15, y: 3, w: 6, h: 3 },
+  { role: 'design', label: '디자인', x: 15, y: 6, w: 6, h: 3 },
+  { role: 'redaction', label: '글쓰기', x: 1, y: 10, w: 6, h: 3 },
+  { role: 'analyse', label: '분석', x: 15, y: 10, w: 4, h: 3 },
+  // 로컬 수정: 분석 구역 오른쪽 두 칸을 홍보 구역으로
+  { role: 'marketing', label: '홍보', x: 19, y: 10, w: 2, h: 3 },
+  { role: 'chef', label: '팀장 맥스', x: 9, y: 6, w: 4, h: 3 },
 ];
 
 const furn: Furn[] = [];
@@ -59,8 +65,11 @@ function desk(role: Role, tx: number, ty: number) {
   seats.push({ id: `seat-${id}`, role, tile: [tx, ty - 1], x: (tx + 1) * T, y: ty * T - 1, deskId: id });
 }
 
-// Recherche : deux rangées de trois bureaux (c'est le coin le plus demandé, un chercheur par sujet)
-for (const ty of [5, 8]) for (const tx of [1, 3, 5]) desk('recherche', tx, ty);
+// 조사: 책상 3개 (원래 두 줄 6개였는데 아랫줄을 기획·검수, 운영에게 줬다. 자리가 모자라면 빈 책상을 빌린다)
+for (const tx of [1, 3, 5]) desk('recherche', tx, 5);
+// 기획·검수 책상 2개, 운영 책상 1개
+for (const tx of [1, 3]) desk('qualite', tx, 8);
+desk('ops', 5, 8);
 // Atelier code
 for (const tx of [15, 17, 19]) desk('code', tx, 5);
 // Studio design
@@ -69,6 +78,8 @@ for (const tx of [15, 17]) desk('design', tx, 8);
 for (const tx of [1, 3, 5]) desk('redaction', tx, 12);
 // Analyse
 for (const tx of [15, 17]) desk('analyse', tx, 12);
+// 홍보 책상 1개 (원래 화분 자리라 화분은 구역 위쪽으로 옮겼다)
+desk('marketing', 19, 12);
 
 // Le bureau du chef, face à toi
 furn.push({ id: 'chefDesk', kind: 'chefDesk', tx: 9, ty: 7, w: 4, h: 1, role: 'chef' });
@@ -83,7 +94,7 @@ furn.push({ id: 'easel', kind: 'easel', tx: 19, ty: 8, w: 1, h: 1 });
 furn.push({ id: 'plant-design', kind: 'plantBig', tx: 20, ty: 8, w: 1, h: 1, seed: 3 });
 furn.push({ id: 'plant-entry-l', kind: 'plantTall', tx: 8, ty: 14, w: 1, h: 1, seed: 5 });
 furn.push({ id: 'plant-entry-r', kind: 'plantBig', tx: 13, ty: 14, w: 1, h: 1, seed: 9 });
-furn.push({ id: 'plant-analyse', kind: 'plantTall', tx: 20, ty: 11, w: 1, h: 1, seed: 11 });
+furn.push({ id: 'plant-analyse', kind: 'plantTall', tx: 20, ty: 10, w: 1, h: 1, seed: 11 });
 furn.push({ id: 'sofa', kind: 'sofa', tx: 2, ty: 14, w: 3, h: 1 });
 furn.push({ id: 'tableLow', kind: 'tableLow', tx: 2, ty: 13, w: 2, h: 0 });
 furn.push({ id: 'lamp', kind: 'lamp', tx: 1, ty: 14, w: 1, h: 1 });

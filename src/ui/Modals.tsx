@@ -148,8 +148,8 @@ export function History() {
   );
 }
 
-const CHEF_MODELS: [string, string][] = [['sonnet', 'Sonnet (rapide, recommandé)'], ['opus', 'Opus (le plus fin)'], ['fable', 'Fable'], ['haiku', 'Haiku (éclair)'], ['', 'Le modèle par défaut de Claude Code']];
-const TEAM_MODELS: [string, string][] = [['sonnet', 'Sonnet (rapide, recommandé)'], ['haiku', 'Haiku (éclair, économe)'], ['opus', 'Opus (le plus fin)'], ['fable', 'Fable'], ['inherit', 'Le même que Max']];
+const CHEF_MODELS: [string, string][] = [['opus', 'Opus (le plus fin, recommandé)'], ['sonnet', 'Sonnet (rapide)'], ['fable', 'Fable'], ['haiku', 'Haiku (éclair)'], ['', 'Le modèle par défaut de Claude Code']];
+const TEAM_MODELS: [string, string][] = [['auto', 'Par métier · 역할별 (recherche: Haiku, contrôle: Opus, autres: Sonnet)'], ['sonnet', 'Sonnet (rapide)'], ['haiku', 'Haiku (éclair, économe)'], ['opus', 'Opus (le plus fin)'], ['fable', 'Fable'], ['inherit', 'Le même que Max']];
 
 export function SettingsPanel() {
   const open = useOffice((s) => s.settingsOpen);

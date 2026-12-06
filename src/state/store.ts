@@ -129,7 +129,7 @@ export const useOffice = create<S>((set, get) => ({
   connection: 'connecting',
   claude: null,
   dir: '',
-  settings: { chefModel: 'sonnet', teamModel: 'sonnet', permission: 'auto' },
+  settings: { chefModel: 'opus', teamModel: 'auto', permission: 'auto' },
   quota: null,
   missions: [],
   mission: null,

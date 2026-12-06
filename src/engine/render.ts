@@ -7,7 +7,7 @@ import { furniturePlacement } from './furniture.ts';
 import { BOARD, CLOCK, FURNITURE, H, NEON, T, W, WINDOWS, type Furn } from './layout.ts';
 import { g2d, makeCanvas, P, rgba, rng, type G } from './pixels.ts';
 import { ANCHOR_X, ANCHOR_Y, robotSprite } from './robots.ts';
-import { drawRoom, neon, signs, type TimeOfDay } from './room.ts';
+import { drawRoom, neon, type TimeOfDay } from './room.ts';
 import { ROLES } from '../../shared/activity.ts';
 import type { Actor, World } from './world.ts';
 
@@ -52,10 +52,7 @@ export class Renderer {
     // le néon (sa couleur change quand on clique dessus ; il grésille de temps en temps)
     const [tube, core] = NEON_COLORS[world.neonIndex];
     if (Math.sin(t * 0.9) <= 0.985) neon(g, tube, core);
-    // les écriteaux : le nom du coin, et combien d'agents y travaillent en ce moment
-    const busy = new Map<string, number>();
-    for (const a of world.actors.values()) if (a.seated && a.role !== 'chef') busy.set(a.role, (busy.get(a.role) ?? 0) + 1);
-    signs(g, (role) => busy.get(role) ?? 0);
+    // 로컬 수정: 구역 이름표와 일하는 직원 수는 Office.tsx(ZoneSigns, placeSigns)가 한글로 보여 준다.
 
     // qui est assis à quel bureau
     const atDesk = new Map<string, Actor>();

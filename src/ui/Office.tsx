@@ -7,7 +7,7 @@ import { camera, director, renderer, timeOfDay, world } from '../engine/instance
 import { hitAt, type Hit } from '../engine/hits.ts';
 import { jukebox } from '../audio/music.ts';
 import { interact } from './interact.ts';
-import { H, W } from '../engine/layout.ts';
+import { BOARD, H, T, W, ZONES } from '../engine/layout.ts';
 import { sfx } from '../audio/sfx.ts';
 import { useOffice, type AskView } from '../state/store.ts';
 
@@ -44,6 +44,39 @@ function placeBubbles(scale: number) {
     }
     el.style.setProperty('--dx', `${Math.round(dx)}px`);
   }
+}
+
+/** 로컬 수정: 한글 구역 이름표. 픽셀 글꼴에 한글이 없어서 그림 위에 글자를 얹는다. 숫자(일하는 직원 수)는 매 장면 갱신. */
+const signCountEls = new Map<string, HTMLElement>();
+const signCounts = new Map<string, number>();
+
+function placeSigns() {
+  const busy = new Map<string, number>();
+  for (const a of world.actors.values()) if (a.seated && a.role !== 'chef') busy.set(a.role, (busy.get(a.role) ?? 0) + 1);
+  for (const [role, el] of signCountEls) {
+    const n = busy.get(role) ?? 0;
+    if (signCounts.get(role) === n) continue;
+    signCounts.set(role, n);
+    el.textContent = n > 0 ? String(n) : '';
+  }
+}
+
+function ZoneSigns({ scale }: { scale: number }) {
+  return (
+    <>
+      {ZONES.map((z) => {
+        const x = z.x * T + 4;
+        const y = z.role === 'chef' ? (z.y + z.h) * T - 12 : z.y * T + 3;
+        return (
+          <div key={z.role} className="zone-sign" style={{ left: x * scale, top: y * scale, ['--c' as string]: ROLES[z.role].color }}>
+            {z.label}
+            {z.role !== 'chef' && <b ref={(el) => { if (el) signCountEls.set(z.role, el); else signCountEls.delete(z.role); }} />}
+          </div>
+        );
+      })}
+      <div className="board-title" style={{ left: (BOARD.x + 4) * scale, top: (BOARD.y + 2) * scale }}>계획</div>
+    </>
+  );
 }
 
 export function Office() {
@@ -133,6 +166,7 @@ export function Office() {
         lastCss = transform;
       }
       placeBubbles(scaleRef.current);
+      placeSigns();
       perf.frames++;
       perf.ms += performance.now() - t0;
     };
@@ -179,6 +213,7 @@ export function Office() {
       <div className="office-frame" style={{ width: W * scale, height: H * scale }}>
         <div className="office-stage" ref={stage} style={{ width: W * scale, height: H * scale, ['--s' as string]: scale }}>
           <canvas ref={canvas} className="office-canvas" style={{ width: W * scale, height: H * scale }} />
+          <ZoneSigns scale={scale} />
           <Bubbles />
         </div>
         <LiveBadge />
