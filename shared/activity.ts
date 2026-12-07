@@ -24,7 +24,7 @@ export const ROLES: Record<Role, RoleInfo> = {
   qualite: { label: '기획·검수', icon: '✅', color: '#7FE0D4', type: 'controleur', what: '요구사항 정리(꼭 할 것, 안 할 것, 화면 목록), 완성본이 요구사항대로인지 확인, 테스트 실행.' },
   ops: { label: '운영', icon: '🛠️', color: '#C9A27E', type: 'operateur', what: '배포 준비 파일, 서버·도메인 설정 안내, 모니터링·로그 확인, 백업, 장애 대응 안내서.' },
   // 로컬 수정: 홍보 담당. 자리는 분석 구역 오른쪽 (layout.ts)
-  marketing: { label: '홍보', icon: '📣', color: '#B5E655', type: 'marketeur', what: '첫 유저 모으기 계획, 홍보할 곳 찾기, 커뮤니티별 홍보 글·스토어 문구 초안, 피드백 받는 방법.' },
+  marketing: { label: '홍보', icon: '📣', color: '#B5E655', type: 'marketeur', what: '인스타·스레드·X에서 반응 좋은 홍보 글 레퍼런스 찾기, 무엇이 먹혔는지 분석, 그걸 바탕으로 "직접 만든 사람" 말투의 홍보 글 초안, 첫 유저 모으기.' },
   renfort: { label: '지원', icon: '🤖', color: '#9AA3B5', type: '', what: '따로 떨어진 일을 잠깐 도와준다.' },
 };
 
@@ -65,8 +65,9 @@ export const ROLE_TOOLS: Record<Role, string[]> = {
   // 검수 담당은 테스트·빌드를 돌려 봐야 해서 Bash가 있다. 코드를 고치지 말라는 건 지시문(team.ts)으로 막는다.
   qualite: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
   ops: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebSearch', 'WebFetch'],
-  // 홍보 담당은 커뮤니티와 경쟁 서비스를 찾아봐야 해서 인터넷 도구가 있다. 명령 실행(Bash)은 없다.
-  marketing: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'],
+  // 홍보 담당은 인스타·스레드·X 레퍼런스를 에고라이트 브라우저(ego-browser 명령)로 찾아봐서 Bash가 있다.
+  // Bash는 ego-browser에만 쓰라는 건 지시문(team.ts)으로 막고, 명령마다 사장의 허락을 받는다.
+  marketing: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'Bash'],
   renfort: [],
 };
 
