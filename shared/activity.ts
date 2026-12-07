@@ -21,7 +21,7 @@ export const ROLES: Record<Role, RoleInfo> = {
   redaction: { label: '글쓰기', icon: '✍️', color: '#A98BFF', type: 'redacteur', what: 'SNS 글, 이메일, 블로그 글, 영상 대본, 문서.' },
   analyse: { label: '분석', icon: '📊', color: '#FFC93D', type: 'analyste', what: '숫자, 비교표, 계산, 데이터 파일.' },
   // 로컬 수정: 새 직원 두 명. 자리는 조사 구역 아랫줄 (layout.ts)
-  qualite: { label: '기획·검수', icon: '✅', color: '#7FE0D4', type: 'controleur', what: '요구사항 정리(꼭 할 것, 안 할 것, 화면 목록), 완성본이 요구사항대로인지 확인, 테스트 실행.' },
+  qualite: { label: '기획·검수', icon: '✅', color: '#7FE0D4', type: 'controleur', what: '요구사항 정리(꼭 할 것, 안 할 것, 화면 목록), 완성본이 요구사항대로인지 확인, 테스트 실행, 보안 점검(라이브러리 CVE 스캔 포함).' },
   ops: { label: '운영', icon: '🛠️', color: '#C9A27E', type: 'operateur', what: '배포 준비 파일, 서버·도메인 설정 안내, 모니터링·로그 확인, 백업, 장애 대응 안내서.' },
   // 로컬 수정: 홍보 담당. 자리는 분석 구역 오른쪽 (layout.ts)
   marketing: { label: '홍보', icon: '📣', color: '#B5E655', type: 'marketeur', what: '인스타·스레드·X에서 반응 좋은 홍보 글 레퍼런스 찾기, 무엇이 먹혔는지 분석, 그걸 바탕으로 "직접 만든 사람" 말투의 홍보 글 초안, 첫 유저 모으기.' },
@@ -62,8 +62,9 @@ export const ROLE_TOOLS: Record<Role, string[]> = {
   design: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebFetch'],
   redaction: ['Read', 'Write', 'Edit', 'Glob', 'Grep'],
   analyse: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
-  // 검수 담당은 테스트·빌드를 돌려 봐야 해서 Bash가 있다. 코드를 고치지 말라는 건 지시문(team.ts)으로 막는다.
-  qualite: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash'],
+  // 검수 담당은 테스트·빌드·취약점 스캔을 돌려 봐야 해서 Bash가 있다. 코드를 고치지 말라는 건 지시문(team.ts)으로 막는다.
+  // 로컬 수정: 라이브러리 CVE(알려진 보안 구멍)와 고친 버전을 찾아보게 WebSearch·WebFetch 추가
+  qualite: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebSearch', 'WebFetch'],
   ops: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'Bash', 'WebSearch', 'WebFetch'],
   // 홍보 담당은 인스타·스레드·X 레퍼런스를 에고라이트 브라우저(ego-browser 명령)로 찾아봐서 Bash가 있다.
   // Bash는 ego-browser에만 쓰라는 건 지시문(team.ts)으로 막고, 명령마다 사장의 허락을 받는다.
